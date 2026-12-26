@@ -1,0 +1,14 @@
+{
+  "name": "duospark-secure-candidate",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "check:syntax": "node --check api/gemini.js && node --check api/recommend.js && node --check api/live-token.js && node --check lib/api-security.js",
+    "check:html": "node scripts/check-inline-script.mjs",
+    "check": "npm run check:syntax && npm run check:html && npm run check:security",
+    "check:security": "node scripts/check-security-invariants.mjs"
+  }
+}
