@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.vercel.duosparks.twa",
+    "sha256_cert_fingerprints": ["DB:70:5D:6E:F4:75:19:FC:36:C0:AC:E1:F6:FF:7B:19:BA:9C:80:5B:4A:43:8E:39:61:A1:E0:EC:3A:F6:D0:63"]
+  }
+}]
