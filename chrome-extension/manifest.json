@@ -1,0 +1,63 @@
+{
+  "manifest_version": 3,
+  "name": "DuoSpark Watch Together — Netflix Sync",
+  "version": "0.2.0",
+  "description": "Synchronise playback controls between each partner's own Netflix browser session from DuoSpark.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxFE3LK7iTUXnmhkkDOLNc4E/1Dv1p4JjC4oCkb9XLdm8gWVQrW1v6m27WhPSkE1fTIcngBPpVGytyrqeZqgGCtt171Wvsv1uLj8m5xHCm696wbh1hFEBbvPqvXcHYYxTYBqcyGkYtu/s2h3B7GmuIBTpGjMUNTh9oNB8zgPYT/HU+r9vFJEKmls5Uj2D6Iem9uUThzrwGYpyeNJak/PjdyY+f4Z8KwKNr3pMND0dRFr5NcPKVDpWQfkeLo63K3q1eLooPLJi2klKY+wnVS9XxPF7ViZJRKHJ/NKTA9FGdAdpXh8iYxacoraZCAmjN+IezEOqapx95trJoO7R02RHSwIDAQAB",
+  "permissions": [
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://www.netflix.com/*",
+    "https://netflix.com/*",
+    "https://duosparks.vercel.app/*",
+    "http://localhost/*"
+  ],
+  "background": {
+    "service_worker": "service-worker.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "DuoSpark Watch Together"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.netflix.com/*",
+        "https://netflix.com/*"
+      ],
+      "js": [
+        "netflix-content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.netflix.com/*",
+        "https://netflix.com/*"
+      ],
+      "js": [
+        "netflix-page.js"
+      ],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://duosparks.vercel.app/*",
+        "http://localhost/*"
+      ],
+      "js": [
+        "app-bridge.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "externally_connectable": {
+    "matches": [
+      "https://duosparks.vercel.app/*",
+      "http://localhost/*"
+    ]
+  },
+  "minimum_chrome_version": "111"
+}
