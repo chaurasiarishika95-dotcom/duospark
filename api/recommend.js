@@ -6,7 +6,7 @@ import { requireDuoSparkAuth, requireGeminiEnabled, allowPostOnly, sendSafeServe
 const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
 
 function buildPrompt(body) {
-  const { me, partner, mode, cities, candidates } = body;
+  const { me, partner, mode, currentSituation, cities, candidates } = body;
   return `You are DuoSpark's date planner for Indian couples.
 Pick exactly 3 date ideas for this couple from the CANDIDATES list only. Use their profiles.
 Rules:
@@ -21,7 +21,7 @@ Rules:
 - Also write a one-line intro for the deck (max 16 words).
 Return JSON only: {"intro": "...", "picks": [{"key": "...", "reason": "..."}]}
 
-COUPLE: mode=${mode}; cities=${JSON.stringify(cities)}
+COUPLE: relationship_mode=${mode}; current_situation=${currentSituation || 'not supplied'}; cities=${JSON.stringify(cities)}
 PARTNER A profile: ${JSON.stringify(me)}
 PARTNER B profile: ${partner ? JSON.stringify(partner) : 'not joined yet'}
 CANDIDATES: ${JSON.stringify(candidates)}`;
@@ -74,6 +74,7 @@ export default async function handler(req, res) {
   const prompt = buildPrompt({
     me: safePartner(body.me), partner: safePartner(body.partner),
     mode: safeText(body.mode, 40),
+    currentSituation: safeText(body.currentSituation, 40),
     cities: Array.isArray(body.cities) ? body.cities.slice(0, 4).map(x => safeText(x, 80)) : [],
     candidates
   });
