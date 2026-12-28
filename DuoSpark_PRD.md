@@ -5,7 +5,7 @@
 | **Product Name** | DuoSpark |
 | **Tagline** | Date night, sorted. |
 | **Version** | v0.1 — Live Beta |
-| **Status** | 🟢 Live at duosprak.vercel.app |
+| **Status** | 🟢 Live at duosparks.vercel.app |
 | **Author** | — |
 | **Last Updated** | September 2026 |
 
@@ -108,7 +108,7 @@ DuoSpark is built for Indian couples across four distinct relationship modes, ea
 ### Primary Flow — New Couple
 
 ```
-1. Partner A lands on duosprak.vercel.app
+1. Partner A lands on duosparks.vercel.app
 2. Completes 16-step onboarding
    └─ Name, age, gender, city, WhatsApp number
    └─ Relationship mode selection

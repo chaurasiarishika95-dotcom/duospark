@@ -1,7 +1,7 @@
 {
   "name": "DuoSpark — Date night, sorted.",
   "short_name": "DuoSpark",
-  "description": "DuoSpark plans, preps, and runs date nights for couples — together or apart.",
+  "description": "DuoSpark helps couples plan dates, play, watch and build shared memories — together or apart.",
   "id": "/",
   "start_url": "/?source=app",
   "scope": "/",

@@ -2398,12 +2398,20 @@ async function saveRemoteUser(u){
   var r=await DS_SUPABASE.from('profiles').update({name:clean.name||'',profile_data:clean}).eq('id',u.id);
   if(r.error)throw r.error;
 }
+// Saves the shared couple record only if nobody else has saved since it was read.
+// Returns false when the partner saved first, so the caller can re-read and try again.
 async function saveRemoteCouple(c){
   if(!c||!c.id)throw new Error('Missing couple');
-  var clean=Object.assign({},c);
+  var rev=c._rev,clean=Object.assign({},c);
   delete clean.letters; // Letters are private rows, never part of shared couple JSON.
-  var r=await DS_SUPABASE.from('couples').update({couple_data:clean}).eq('id',c.id);
+  clean._rev=(Number(rev)||0)+1;
+  var q=DS_SUPABASE.from('couples').update({couple_data:clean}).eq('id',c.id);
+  q=(rev===undefined||rev===null)?q.is('couple_data->>_rev',null):q.eq('couple_data->>_rev',String(rev));
+  var r=await q.select('id');
   if(r.error)throw r.error;
+  if(!r.data||!r.data.length)return false;
+  c._rev=clean._rev;
+  return true;
 }
 async function createProfileViaAuth(profile,allowCreate){
   var clean=safeProfileData(profile||{});
@@ -2453,16 +2461,21 @@ function curUser(){return SESSION.currentUserId?APP_DATA.users[SESSION.currentUs
 function partnerOf(u){return u&&u.partnerId?APP_DATA.users[u.partnerId]:null;}
 function coupleOf(u){return u&&u.coupleId?APP_DATA.couples[u.coupleId]:null;}
 async function persistCoupleLatest(coupleId, mutateFn){
-  var rr=await DS_SUPABASE.from('couples').select('id,partner_one,partner_two,status,couple_data').eq('id',coupleId).maybeSingle();
-  if(rr.error)throw rr.error;
-  if(!rr.data)throw new Error('Couple not found');
-  var latest=rr.data.couple_data||{};
-  latest.id=rr.data.id;
-  latest.member1=latest.member1||rr.data.partner_one;
-  latest.member2=latest.member2||rr.data.partner_two;
-  latest.status=rr.data.status||latest.status||'connected';
-  await mutateFn(latest);
-  await saveRemoteCouple(latest);
+  var latest=null,saved=false;
+  for(var attempt=0;attempt<6&&!saved;attempt++){
+    if(attempt)await new Promise(function(done){setTimeout(done,80*attempt+Math.random()*160);});
+    var rr=await DS_SUPABASE.from('couples').select('id,partner_one,partner_two,status,couple_data').eq('id',coupleId).maybeSingle();
+    if(rr.error)throw rr.error;
+    if(!rr.data)throw new Error('Couple not found');
+    latest=rr.data.couple_data||{};
+    latest.id=rr.data.id;
+    latest.member1=latest.member1||rr.data.partner_one;
+    latest.member2=latest.member2||rr.data.partner_two;
+    latest.status=rr.data.status||latest.status||'connected';
+    await mutateFn(latest);
+    saved=await saveRemoteCouple(latest);
+  }
+  if(!saved)throw new Error('Your partner was saving at the same time. Please try again.');
   var lettersResult=await DS_SUPABASE.rpc('list_my_letters');
   if(lettersResult.error)throw lettersResult.error;
   latest.letters=Array.isArray(lettersResult.data)?lettersResult.data:[];
@@ -2494,6 +2507,7 @@ async function syncSharedState(showConnectedToast){
     if(pr.error)throw pr.error;
     if(!pr.data)return false;
     var u=pr.data.profile_data||{};u.id=pr.data.id;u.name=pr.data.name||u.name;u.email=pr.data.email||u.email||'';
+    var linkOf=function(x){return JSON.stringify([x.coupleId||null,x.partnerId||null,x.partnerName||'',x.partnerCity||'']);},linkBefore=linkOf(u);
     APP_DATA.users[before]=u;
 
     // IMPORTANT: do not rely only on profile_data.coupleId. After a partner
@@ -2525,7 +2539,7 @@ async function syncSharedState(showConnectedToast){
       }
       // Persist the relationship pointers back onto the current user's
       // profile_data so future sessions start connected too.
-      await saveRemoteUser(u);
+      if(linkOf(u)!==linkBefore)await saveRemoteUser(u);
       APP_DATA.users[u.id]=u;
     } else {
       // No couple means genuinely waiting; keep the invite flow intact.
@@ -3057,8 +3071,8 @@ var DISC_FILTER='all';var ROOM={dateKey:null,stepIdx:0,startTime:null,reactions:
 
 function renderApp(){
   var u=curUser();if(!u){showView('marketing');return;}
-  var p=partnerOf(u);
-  document.getElementById('sb-pair').innerHTML=p?'<div class="sb-pnames">'+he(u.name)+' & '+he(p.name)+'</div><div class="sb-pmeta">'+prettyMode(u.mode)+' · '+he(u.city)+(u.mode!=='living-together'?' ↔ '+he(p.city):'')+'</div>':'<div class="sb-pnames">'+he(u.name)+'</div><div class="sb-pmeta">Waiting for '+he(u.partnerName)+'</div>';
+  var p=partnerOf(u),sit=dsSituation(u),apartNow=sit.status==='apart';
+  document.getElementById('sb-pair').innerHTML=p?'<div class="sb-pnames">'+he(u.name)+' & '+he(p.name)+'</div><div class="sb-pmeta">'+prettyMode(u.mode)+(sit.chosen?' · '+(apartNow?'Apart right now':'Together right now'):'')+' · '+he(dsCity(u))+(apartNow||String(dsCity(u)).toLowerCase()!==String(dsCity(p)).toLowerCase()?' ↔ '+he(dsCity(p)):'')+'</div>':'<div class="sb-pnames">'+he(u.name)+'</div><div class="sb-pmeta">Waiting for '+he(u.partnerName)+'</div>';
   document.getElementById('sb-user').innerHTML='<div class="sb-av">'+u.name[0].toUpperCase()+'</div><div style="flex:1;min-width:0"><div class="sb-uname">'+he(u.name)+'</div></div><button class="sb-logout" onclick="signOut()" title="Sign out"><i class="ti ti-logout"></i></button>';
   goScreen('home');
   startSharedPolling();
@@ -3076,9 +3090,36 @@ function goScreen(s){
   if(s==='home')renderHome();else if(s==='discover')renderDiscover();else if(s==='room')renderRoom();else if(s==='memory')renderMemoryWall();else if(s==='letters')renderLetters();else if(s==='profile')renderProfile();
 }
 
+// Together or apart right now. Uses the couple's own choice once they have saved one;
+// until then it is worked out from their couple type and cities.
+// Where this person is now: their temporary city while a trip is active, otherwise home.
+function dsPlace(u){
+  if(!u)return{city:'',state:'',country:''};
+  var c=coupleOf(u),m=c&&c.experienceHub&&c.experienceHub.members&&c.experienceHub.members[u.id],t=m&&m.trip,d=todayKey();
+  if(t&&t.city&&t.from<=d&&t.until>=d)return{city:t.city,state:t.state||'',country:t.country||'',trip:true};
+  return{city:u.city||'',state:u.state||'',country:u.country||u.phoneCountry||'India'};
+}
+function dsCity(u){return dsPlace(u).city;}
+// Changes when the couple's cities or situation change, so an old deck is not reused.
+function dsDeckSig(u){var p=partnerOf(u);return [u.mode,dsSituation(u).status,[dsCity(u),dsCity(p)].map(function(x){return String(x||'').toLowerCase();}).sort().join('+')].join('|');}
+function dsSituation(u){
+  var me=dsPlace(u),pt=partnerOf(u),them=pt?dsPlace(pt):null;
+  if(them&&(me.trip||them.trip))return{status:me.city.trim().toLowerCase()===them.city.trim().toLowerCase()?'together':'apart',chosen:true,trip:true};
+  var c=coupleOf(u),pr=c&&c.experienceHub&&c.experienceHub.preferences||{};
+  if(pr.updatedAt&&pr.currentStatus)return{status:pr.currentStatus,chosen:true,usual:pr.usualArrangement};
+  var p=partnerOf(u),a=String(u&&u.city||'').trim().toLowerCase(),b=String(p?p.city:(u&&u.partnerCity)||'').trim().toLowerCase();
+  if(u.mode==='living-together')return{status:'together',chosen:false};
+  if(u.mode==='newly-dating')return{status:(a&&b&&a!==b)?'apart':'together',chosen:false};
+  return{status:'apart',chosen:false};
+}
+
 function generateDeck(u, opts) {
   registerLocalDates(u);
-  var sp=u.sparkProfile||{},mode=u.mode,partner=partnerOf(u),couple=coupleOf(u);
+  var sp=u.sparkProfile||{},partner=partnerOf(u),couple=coupleOf(u);
+  var sit=dsSituation(u),currentSituation=sit.status,contextMode=currentSituation==='together'?'living-together':'long-distance';
+  // Keep the couple's own type first. Their current situation only changes the pool when they have set it.
+  var keepOwn=u.mode==='newly-dating'||u.mode==='engaged'||u.mode===contextMode;
+  var eligibleModes=!sit.chosen?[u.mode]:(keepOwn?[u.mode]:[contextMode]);
   var interests=(sp.interests||[]).map(function(i){return i.toLowerCase();});
   var pi=partner&&partner.sparkProfile?(partner.sparkProfile.interests||[]).map(function(i){return i.toLowerCase();}):[];
   var allInterests=interests.concat(pi);
@@ -3087,18 +3128,20 @@ function generateDeck(u, opts) {
   if(ub<0)ub=2;if(pb<0)pb=2;var coupleBudget=Math.min(ub,pb);
   var ud=sp.diet||'any',pd=partner?(partner.sparkProfile||{}).diet||'any':'any';
   var strictVeg=(ud==='veg'||ud==='jain'||pd==='veg'||pd==='jain');
-  var cities=[(u.city||'').toLowerCase(),(partner&&partner.city||'').toLowerCase()].filter(Boolean);
+  var cities=[String(dsCity(u)||'').toLowerCase(),String(partner?dsCity(partner):'').toLowerCase()].filter(Boolean);
   var freeTimes=[sp.freeTime||'flexible',partner?(partner.sparkProfile||{}).freeTime||'flexible':'flexible'];
   var isWeekend=(new Date().getDay()===0||new Date().getDay()===6),month=new Date().getMonth(),fest=[];
   if(month===9||month===10)fest.push('diwali');if(month===2)fest.push('holi');if(month===7||month===8)fest.push('karva-chauth');if(month===11)fest.push('christmas');if(month===1)fest.push('valentine');
   var cands=Object.entries(DATES).filter(function(e){
-    var d=e[1];if(d.suitableFor.indexOf(mode)<0)return false;
+    var d=e[1];if(!d.suitableFor.some(function(m){return eligibleModes.indexOf(m)>=0;}))return false;
     var db=budgetOrder.indexOf(d.budgetBracket||'mid');if(db<0)db=2;if(db>coupleBudget+1)return false;
     if(strictVeg&&d.diet==='non-veg')return false;
     if(d.city&&d.city.indexOf('any')<0){var cityMatch=cities.some(function(city){return d.city.some(function(dc){return city.indexOf(dc)>=0||dc.indexOf(city.split(' ')[0])>=0;});});if(!cityMatch)return false;}
     return true;
   }).map(function(e){
     var d=Object.assign({key:e[0],score:0},e[1]);
+    if(d.mode===(!sit.chosen||keepOwn?u.mode:contextMode))d.score+=(sit.chosen&&!keepOwn?14:6); // made for this couple, or for being apart for now
+    if(sit.chosen&&d.suitableFor.indexOf(contextMode)>=0)d.score+=7;
     (d.tags||[]).forEach(function(t){if(allInterests.some(function(i){return i.indexOf(t.toLowerCase())>=0||t.toLowerCase().indexOf(i.split(' ')[0])>=0;}))d.score+=8;});
     [sp.missing,partner&&(partner.sparkProfile||{}).missing].forEach(function(m){if(m&&(d.missing||[]).indexOf(m)>=0)d.score+=12;});
     freeTimes.forEach(function(ft){if((ft==='late-nights'||ft==='weeknights')&&d.energy==='low')d.score+=4;if(ft==='weekend-mornings'&&d.energy==='medium')d.score+=4;if((ft==='weekends'||ft==='flexible')&&d.energy==='high')d.score+=2;});
@@ -3146,14 +3189,15 @@ function toAppDate(x,u,sources){
 }
 async function ensureLocalDates(u){
   if(!u||!u.city)return;
+  u=Object.assign({},u,dsPlace(u)); // use the temporary city while someone is away
   registerLocalDates(u);
   var p=partnerOf(u);
-  if(u.mode==='long-distance'&&!(p&&String(p.city||'').toLowerCase()===String(u.city).toLowerCase()))return; // apart: no shared local outing
+  var sit=dsSituation(u),currentlyApart=sit.chosen?sit.status==='apart':u.mode==='long-distance';if(currentlyApart&&!(p&&String(dsCity(p)||'').toLowerCase()===String(u.city).toLowerCase()))return; // apart: no shared local outing
   if(cityDateCount(u)>=2)return;
   var c=coupleOf(u),tk=(c?c.id:u.id)+'|'+String(u.city).toLowerCase();
   if(LOCAL_TRIED[tk])return;LOCAL_TRIED[tk]=true;
   var sp=u.sparkProfile||{};
-  var r=await aiCall('local',{city:u.city,state:u.state,country:u.country||u.phoneCountry||'India',mode:prettyMode(u.mode),budget:sp.budget,interests:sp.interests,avoid:Object.values(DATES).map(function(d){return d.title;}).slice(0,60)});
+  var r=await aiCall('local',{city:u.city,state:u.state,country:u.country||u.phoneCountry||'India',mode:prettyMode(u.mode)+(sit.chosen?(currentlyApart?', apart right now':', together right now'):''),budget:sp.budget,interests:sp.interests,avoid:Object.values(DATES).map(function(d){return d.title;}).slice(0,60)});
   var add={};
   (r.dates||[]).forEach(function(x){add['local-'+dsSlug(u.city)+'-'+dsSlug(x.title)]=toAppDate(x,u,r.sources);});
   if(!Object.keys(add).length)return;
@@ -3178,13 +3222,14 @@ var AI_SOLO_DECK={};
 function aiDeckFor(u){
   var c=coupleOf(u),a=c?c.aiDeck:(u&&AI_SOLO_DECK[u.id]);
   if(!a||a.weekKey!==weekKey()||!Array.isArray(a.picks))return null;
+  if(c&&(a.sig?a.sig!==dsDeckSig(u):dsSituation(u).trip))return null;
   var picks=a.picks.filter(function(p){return DATES[p.key];}).map(function(p){return Object.assign({key:p.key,aiReason:p.reason},DATES[p.key]);});
   return picks.length===3?picks:null;
 }
-function aiProfile(x){if(!x)return null;var sp=x.sparkProfile||{};return{name:x.name,city:x.city,state:x.state,country:x.country||x.phoneCountry,interests:sp.interests,budget:sp.budget,diet:sp.diet,freeTime:sp.freeTime,missing:sp.missing,setting:sp.setting,duration:sp.duration,loveLanguage:sp.loveLanguage};}
+function aiProfile(x){if(!x)return null;var sp=x.sparkProfile||{};var pl=dsPlace(x);return{name:x.name,city:pl.city,state:pl.state,country:pl.country,interests:sp.interests,budget:sp.budget,diet:sp.diet,freeTime:sp.freeTime,missing:sp.missing,setting:sp.setting,duration:sp.duration,loveLanguage:sp.loveLanguage};}
 async function maybeRefreshAiDeck(u){
   if(!u)return;
-  var c=coupleOf(u),wk=weekKey(),tryKey=(c?c.id:'solo-'+u.id)+wk;
+  var c=coupleOf(u),wk=weekKey(),sig=c?dsDeckSig(u):'',tryKey=(c?c.id:'solo-'+u.id)+wk+sig;
   if(AI_DECK_BUSY||aiDeckFor(u)||AI_DECK_TRIED[tryKey])return;
   AI_DECK_BUSY=true;AI_DECK_TRIED[tryKey]=true;
   var p=partnerOf(u);
@@ -3193,15 +3238,15 @@ async function maybeRefreshAiDeck(u){
     var cands=generateDeck(u,{candidates:true});
     if(cands.length<3)throw new Error('Not enough candidates');
     var r=await duoSparkApiFetch('/api/recommend',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-      mode:u.mode,cities:[u.city,p&&p.city].filter(Boolean),me:aiProfile(u),partner:aiProfile(p),
+      mode:u.mode,currentSituation:(dsSituation(u).chosen?dsSituation(u).status:''),cities:[dsCity(u),p&&dsCity(p)].filter(Boolean),me:aiProfile(u),partner:aiProfile(p),
       candidates:cands.map(function(d){return{key:d.key,title:d.title,desc:d.desc,tags:d.tags,budget:d.budgetBracket,diet:d.diet,energy:d.energy,setting:d.setting,weather:d.weather,local:!!d.local,place:d.place};})
     })});
     var data=await r.json();
     if(!r.ok||!data.picks||data.picks.length!==3)throw new Error(data.error||'No picks');
     if(!c){AI_SOLO_DECK[u.id]={weekKey:wk,intro:data.intro,picks:data.picks,model:data.model};}
     else await persistCoupleLatest(c.id,function(lc){
-      if(lc.aiDeck&&lc.aiDeck.weekKey===wk)return; // partner already made this week's deck
-      lc.aiDeck={weekKey:wk,intro:data.intro,picks:data.picks,model:data.model,createdAt:new Date().toISOString()};
+      if(lc.aiDeck&&lc.aiDeck.weekKey===wk&&lc.aiDeck.sig===sig)return; // partner already made this week's deck
+      lc.aiDeck={weekKey:wk,sig:sig,intro:data.intro,picks:data.picks,model:data.model,createdAt:new Date().toISOString()};
     });
   }catch(e){console.warn('Gemini deck unavailable, using rule-based picks.',e);}
   finally{AI_DECK_BUSY=false;}
@@ -3210,7 +3255,7 @@ async function maybeRefreshAiDeck(u){
 }
 
 function renderHome(){
-  var u=curUser();var p=partnerOf(u);var couple=coupleOf(u);
+  var u=curUser();var p=partnerOf(u);var couple=coupleOf(u);var homeSit=dsSituation(u),homeStatus=homeSit.status;
   var done=couple?(couple.completedDates||[]).length:0,upcoming=couple?(couple.matchedDates||[]).filter(function(m){return m.status==='matched';}).length:0,letters=couple?(couple.letters||[]).length:0;
   var dayNumber=Math.floor(Date.now()/86400000),dayIdx=dayNumber%DAILY_SPARKS.length,sparkQ=DAILY_SPARKS[dayIdx],sparkDay=currentSparkKey();
   var myAns=couple&&(couple.sparkAnswers||[]).find(function(a){return a.userId===u.id&&(a.dayKey===sparkDay||(a.qIdx===dayIdx&&a.createdAt&&a.createdAt.slice(0,10)===sparkDay));});
@@ -3221,7 +3266,7 @@ function renderHome(){
   if(!couple){var link=DUOSPARK_APP_URL+'?invite='+u.inviteCode;var wm=encodeURIComponent('Hey '+u.partnerName+', join me on DuoSpark: '+link);banner='<div class="inv-banner"><h3><i class="ti ti-clock-hour-3" style="color:var(--coral)"></i> Waiting for '+he(u.partnerName)+'</h3><p style="font-size:13px;color:var(--inks)">Send them this link — takes 90 seconds:</p><div class="inv-lr"><input type="text" id="hl" value="'+link+'" readonly/><button class="copy-btn" onclick="cpHL()">Copy</button></div><a class="wa-btn" href="https://wa.me/?text='+wm+'" target="_blank"><i class="ti ti-brand-whatsapp"></i> Send via WhatsApp</a></div>';}
   var sparkHtml='';
   if(couple){if(!myAns){sparkHtml='<div class="spark-blk"><div class="lb">Daily spark</div><h3>'+he(sparkQ)+'</h3><textarea id="sp-txt" placeholder="Type your answer privately. Reveals when '+he(p?p.name:'partner')+' answers..."></textarea><div class="srow"><span class="sst"><i class="ti ti-lock"></i> Private until you both answer</span><button class="btn btn-coral" onclick="sendSpark('+dayIdx+')">Send <i class="ti ti-send"></i></button></div></div>';}else{sparkHtml='<div class="spark-blk"><div class="lb">Daily spark</div><h3>'+he(sparkQ)+'</h3><div class="srow"><span class="sst">'+(pAns?'<i class="ti ti-check" style="color:var(--gold)"></i> Both answered.':'<i class="ti ti-clock"></i> Waiting for '+he(p?p.name:'partner')+'...')+'</span></div><div class="sans"><span class="auth">You wrote</span><em>'+he(myAns.text)+'</em></div>'+(pAns?'<div class="sans"><span class="auth">'+he(p?p.name:'Partner')+' wrote</span><em>'+he(pAns.text)+'</em></div>':'')+'</div>';}}
-  document.getElementById('asc-home').innerHTML='<h1 class="pg-title">'+greet(u.name)+'</h1><div class="pg-sub">'+todayStr()+' · '+prettyMode(u.mode)+(p?' with '+he(p.name):'')+'</div>'+banner+'<div class="stats-row"><div class="stat-c"><div class="n">'+done+'</div><div class="l">Dates done</div></div><div class="stat-c"><div class="n">'+upcoming+'</div><div class="l">Upcoming</div></div><div class="stat-c"><div class="n">'+letters+'</div><div class="l">Letters</div></div>'+(p&&u.mode!=='living-together'?'<div class="stat-c"><div class="n">'+u.city.slice(0,3).toUpperCase()+'↔'+p.city.slice(0,3).toUpperCase()+'</div><div class="l">Cities</div></div>':'<div class="stat-c"><div class="n">'+he(u.city)+'</div><div class="l">City</div></div>')+'</div><div class="bsec"><h2>Your Date Deck</h2><span class="lbl">'+(couple?'this week':'preview')+'</span></div><div class="bhint">'+(couple?getDeckHint(u,p):(aiDeckFor(u)||AI_DECK_BUSY?getDeckHint(u,p)+' · Preview until '+he(u.partnerName)+' joins.':'Preview — real decks arrive every Sunday once '+he(u.partnerName)+' joins.'))+'</div><div class="deck-grid">'+deck.map(function(d){return renderDeckCard(d,u,couple);}).join('')+'</div>'+sparkHtml;
+  document.getElementById('asc-home').innerHTML='<h1 class="pg-title">'+greet(u.name)+'</h1><div class="pg-sub">'+todayStr()+' · '+prettyMode(u.mode)+(homeSit.chosen?' · '+(homeStatus==='together'?'Together right now':'Apart right now'):'')+(p?' with '+he(p.name):'')+'</div>'+banner+'<div class="stats-row"><div class="stat-c"><div class="n">'+done+'</div><div class="l">Dates done</div></div><div class="stat-c"><div class="n">'+upcoming+'</div><div class="l">Upcoming</div></div><div class="stat-c"><div class="n">'+letters+'</div><div class="l">Letters</div></div>'+(p&&homeStatus==='apart'?'<div class="stat-c"><div class="n">'+dsCity(u).slice(0,3).toUpperCase()+'↔'+dsCity(p).slice(0,3).toUpperCase()+'</div><div class="l">Cities</div></div>':'<div class="stat-c"><div class="n">'+he(dsCity(u))+'</div><div class="l">City</div></div>')+'</div><div class="bsec"><h2>Your Date Deck</h2><span class="lbl">'+(couple?'this week':'preview')+'</span></div><div class="bhint">'+(couple?getDeckHint(u,p):(aiDeckFor(u)||AI_DECK_BUSY?getDeckHint(u,p)+' · Preview until '+he(u.partnerName)+' joins.':'Preview — real decks arrive every Sunday once '+he(u.partnerName)+' joins.'))+'</div><div class="deck-grid">'+deck.map(function(d){return renderDeckCard(d,u,couple);}).join('')+'</div>'+sparkHtml;
 }
 function getDeckHint(u,p){var ad=aiDeckFor(u)&&(coupleOf(u)?coupleOf(u).aiDeck:AI_SOLO_DECK[u.id]);if(ad&&ad.intro)return he(ad.intro)+' <span class="ai-badge">✨ Picked by Gemini</span>';if(AI_DECK_BUSY)return'<span class="ai-badge">✨ Gemini is planning your dates…</span>';var i=u.sparkProfile.interests||[];var pi=p?(p.sparkProfile.interests||[]):[];var sh=i.filter(function(x){return pi.indexOf(x)>=0;});if(sh.length)return'3 picks based on you both. Both love '+he(sh[0].toLowerCase())+'.';if(u.sparkProfile.missing==='novelty')return"3 picks — you said you're craving novelty.";return'3 picks personalized from your shared profile.';}
 function cpHL(){var i=document.getElementById('hl');i.select();document.execCommand('copy');showToast('Link copied!');}
@@ -3320,7 +3365,7 @@ async function sendSpark(idx){
 // Hide dates that belong to a specific city the couple isn't in (e.g. India Gate for a couple in Himachal).
 function dateFitsCity(d,u){
   if(!d||!d.city||!d.city.length||d.city.indexOf('any')>=0)return true;
-  var p=partnerOf(u),cities=[u&&u.city,p&&p.city,u&&u.partnerCity].filter(Boolean).map(function(c){return String(c).toLowerCase();});
+  var p=partnerOf(u),cities=[u&&dsCity(u),p?dsCity(p):u&&u.partnerCity].filter(Boolean).map(function(c){return String(c).toLowerCase();});
   if(!cities.length)return true;
   return d.city.some(function(dc){return cities.some(function(c){return c===dc||c.indexOf(dc)>=0||dc.indexOf(c)>=0;});});
 }
@@ -3882,5 +3927,7 @@ document.querySelectorAll('.v-tb').forEach(function(b){b.onclick=function(){docu
 (function(){var v=document.getElementById('v-fv');if(!v)return;var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(rm)return;var load=function(){[].forEach.call(v.querySelectorAll('source'),function(s){s.src=s.dataset.src});v.load();};var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){if(!v.dataset.l){v.dataset.l=1;load();}v.play().catch(function(){});}else{v.pause();}})},{rootMargin:'200px'});io.observe(v);})();
 </script>
 <script src="/together.js"></script>
+<script src="/couple-life.js"></script>
+<script src="/profile-edit.js"></script>
 </body>
 </html>

@@ -22,7 +22,7 @@ footer a{color:var(--inkm);margin-right:12px}
 </head><body>
 <header class="top"><div class="in"><a class="logo" href="/"><span class="mk"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 12c2-2.96 0-7-1-8 0 3.038-1.773 4.741-3 6-1.226 1.26-2 3.24-2 5a6 6 0 1 0 12 0c0-1.532-1.056-3.94-2-5-1.786 3-2.791 3-4 2z" fill="none" stroke="#FAF6EC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>DuoSpark</a><nav><a href="/">Home</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a></nav></div></header>
 <main>
-<h1>Privacy Policy</h1><div class="meta">Last updated: 26 December 2026</div>
+<h1>Privacy Policy</h1><div class="meta">Last updated: 28 December 2026</div>
 <p>This policy explains what DuoSpark collects, why, who it is shared with and the choices you have. DuoSpark is a date-night app for couples, run by Wonderflow ("we", "us"). It applies to the DuoSpark website (duosparks.vercel.app) and the DuoSpark Android app.</p>
 <p>Questions or requests: <a href="mailto:wonderform.app@gmail.com">wonderform.app@gmail.com</a></p>
 
@@ -30,12 +30,12 @@ footer a{color:var(--inkm);margin-right:12px}
 <table>
 <tr><th>Data</th><th>Examples</th><th>Why</th></tr>
 <tr><td>Account details</td><td>Name, email address, password (handled by our sign-in provider; we never see it in plain text)</td><td>To create and secure your account</td></tr>
-<tr><td>Profile details</td><td>Age, gender, phone or WhatsApp number, city, state, country</td><td>To personalise dates and let your partner recognise you</td></tr>
+<tr><td>Profile details</td><td>Age, gender, phone or WhatsApp number, city, state, country, and any temporary city and dates you or your partner set</td><td>To personalise dates and let your partner recognise you</td></tr>
 <tr><td>Preferences</td><td>Interests, love language, budget, languages, date duration, diet and food allergies</td><td>To suggest dates and food that suit you both. Diet and allergy details are only used for date suggestions.</td></tr>
 <tr><td>Couple content</td><td>Partner link, saved and completed dates, notes after a date, letters in Letter Locker, Memory Wall entries</td><td>To run the shared features for you and your partner</td></tr>
 <tr><td>Photos</td><td>Photos you choose to add to a Memory Wall entry</td><td>To create your memory reel. Only if you add them.</td></tr>
 <tr><td>Camera and microphone</td><td>Live audio and video during an in-app call or a voice chat with the AI host</td><td>To run calls and voice features. Calls go directly between your devices and are not recorded or stored by us.</td></tr>
-<tr><td>Location</td><td>Your approximate location, only if you allow it</td><td>To suggest dates near you. You can say no and type a city instead.</td></tr>
+<tr><td>Location and distance sharing</td><td>Your city and, only when you explicitly request it, approximate coordinates or a precise location snapshot</td><td>To show the distance between linked partners and optionally open a map. Each partner controls their own sharing. Snapshots expire from the UI after 30 minutes and are cleared when the app next runs its expiry cleanup; no background GPS tracking is used.</td></tr>
 <tr><td>Technical data</td><td>Device and browser type, IP address, error logs</td><td>To keep the service secure, stop abuse and fix problems</td></tr>
 </table>
 <p>We do not sell your data, and we do not use it for advertising.</p>
@@ -47,7 +47,7 @@ footer a{color:var(--inkm);margin-right:12px}
 <h2>3. Who we share data with</h2>
 <ul>
 <li><b>Your partner:</b> once you are linked, your partner can see your name, profile basics and shared couple content.</li>
-<li><b>Supabase:</b> stores accounts and app data, and handles sign-in and call connection.</li>
+<li><b>Supabase:</b> stores accounts and app data, including shared couple settings, lists, city details and any location snapshot you choose to share.</li>
 <li><b>Vercel:</b> hosts the website and our server functions.</li>
 <li><b>Google:</b> Gemini AI features (see above), Google sign-in if you choose it, and Google STUN servers that help set up video calls.</li>
 <li><b>Content delivery services:</b> fonts and icons are loaded from Google Fonts and jsDelivr, which receive your IP address.</li>
@@ -56,7 +56,7 @@ footer a{color:var(--inkm);margin-right:12px}
 <p>Shopping links (for example Amazon or BigBasket) open those websites, which have their own privacy policies.</p>
 
 <h2>4. How we protect your data</h2>
-<p>Data is sent over encrypted connections (HTTPS). Access to stored data is limited by database rules, so each person can only read their own account and their own couple's content. AI features need you to be signed in and are rate-limited. No system is perfectly secure, so please use a strong password.</p>
+<p>Data is sent over encrypted connections (HTTPS). Shared couple settings, lists and location snapshots are stored in the couple record and are intended to be accessible only to the two linked partners under the database access rules. Before enabling location sharing for public beta, those database rules must be verified. AI features need you to be signed in and are rate-limited. No system is perfectly secure, so please use a strong password.</p>
 
 <h2>5. How long we keep it</h2>
 <p>We keep your data while your account is active. When you delete your account, we delete your profile, couple content, letters and invites within 30 days, except where we must keep something for legal reasons. Backups are overwritten on a rolling basis. Copies held by Google for AI processing follow Google's own retention rules.</p>
@@ -64,7 +64,7 @@ footer a{color:var(--inkm);margin-right:12px}
 <h2>6. Your choices and rights</h2>
 <ul>
 <li>See and edit your details in the app under Profile.</li>
-<li>Turn off camera, microphone, location and notifications at any time in your phone settings.</li>
+<li>Turn off camera, microphone, location sharing and notifications at any time in DuoSpark or your device settings. Turning off DuoSpark location sharing removes the shared coordinates.</li>
 <li>Ask for a copy of your data, a correction, or deletion by emailing <a href="mailto:wonderform.app@gmail.com">wonderform.app@gmail.com</a>.</li>
 <li>Delete your account: see <a href="/delete-account.html">Delete your account</a>.</li>
 </ul>

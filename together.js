@@ -922,21 +922,23 @@ function renderGame(){
 window.renderPlayPublic=function(){ renderPlay(); };
 /* ---------------- Watch Together ---------------- */
 function ytId(url){ url=String(url||'').trim(); var m=url.match(/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/); if(m) return m[1]; return /^[A-Za-z0-9_-]{11}$/.test(url)?url:null; }
-DSP.watch={mode:'yt',vid:null,player:null,applying:0,chat:[],np:null};
+DSP.watch={mode:'yt',vid:null,player:null,applying:0,chat:[],np:null,_lastPollTime:null,_ytSyncTimer:null};
 function renderWatch(){
   var el=$('asc-watch'); if(!el) return; var W=DSP.watch, P=esc(pname());
   var tabs='<div class="tg-tabs"><button class="'+(W.mode==='yt'?'on':'')+'" onclick="DSP.watchMode(\'yt\')"><i class="ti ti-brand-youtube"></i> YouTube · synced</button><button class="'+(W.mode==='sing'?'on':'')+'" onclick="DSP.watchMode(\'sing\')"><i class="ti ti-microphone-2"></i> Sing together</button><button class="'+(W.mode==='np'?'on':'')+'" onclick="DSP.watchMode(\'np\')"><i class="ti ti-movie"></i> Netflix / Prime night</button></div>';
   var body='';
   if(W.mode==='yt'||W.mode==='sing'){
-    var hint = W.mode==='sing' ? '<div class="tg-muted">Find a karaoke or lyrics video, paste its link, and sing along on a call. <a href="https://www.youtube.com/results?search_query=karaoke+with+lyrics" target="_blank" rel="noopener">Search karaoke on YouTube ↗</a></div>' : '<div class="tg-muted">Paste any YouTube link. Play, pause and skipping stay in sync for both of you.</div>';
+    var hint = W.mode==='sing' ? '<div class="tg-muted">Find a karaoke or lyrics video, paste its link, and sing along on a call. <a href="https://www.youtube.com/results?search_query=karaoke+with+lyrics" target="_blank" rel="noopener">Search karaoke on YouTube ↗</a></div>' : '<div class="tg-muted">Paste any YouTube link. It plays right here for both of you, and play, pause and skipping stay in sync.</div>';
     body='<div class="tg-card"><div class="tg-row wrap"><input id="ytUrl" class="tg-input" placeholder="https://www.youtube.com/watch?v=..." value="'+(W.vid?'https://youtu.be/'+W.vid:'')+'"><button class="btn btn-coral" onclick="DSP.startWatch()">'+(W.vid?'Change video':'Start watch party')+'</button></div>'+hint+'</div>'+
       (W.invite&&!W.vid?'<div class="tg-card invite"><div><b>'+esc(W.invite.name)+'</b> started a watch party</div><button class="btn btn-coral" onclick="DSP.joinWatch()">Join</button></div>':'')+
       '<div class="yt-shell" id="ytShell" '+(W.vid?'':'hidden')+'><div id="ytPlayer"></div><div class="react-layer" id="reactLayer"></div></div>'+
       (W.vid?reactBar()+chatBox():'');
   } else {
     var np=W.np;
-    body='<div class="tg-card"><div class="tg-muted">DuoSpark can’t play Netflix or Prime Video. Each of you plays the title on your own account, and DuoSpark counts you both in so you press play together, keeps a shared timer, and gives you reactions and chat.</div>'+
-      '<div class="tg-row wrap"><input id="npTitle" class="tg-input" placeholder="What are you watching?" value="'+esc(np?np.title:'')+'"><button class="btn btn-coral" onclick="DSP.npStart()">'+(np?'Restart countdown':'Start countdown for both')+'</button></div></div>'+
+    var ext=window.CoupleLife&&CoupleLife.netSupported&&CoupleLife.netSupported();
+    body='<div class="tg-card"><div class="tg-muted">Each of you plays the title on your own Netflix or Prime Video account. DuoSpark counts you both in so you press play together, keeps a shared timer, and gives you reactions and chat.</div>'+
+      '<div class="tg-row wrap"><input id="npTitle" class="tg-input" placeholder="What are you watching?" value="'+esc(np?np.title:'')+'"><button class="btn btn-coral" onclick="DSP.npStart()">'+(np?'Restart countdown':'Start countdown for both')+'</button></div>'+
+      (ext?'<details class="cl-net"><summary>Netflix sync for Chrome (beta)</summary><div class="tg-muted">On a computer, our Chrome extension can keep Netflix play, pause and skipping in sync. You both need Chrome, the extension and your own Netflix account.</div><div class="tg-row wrap"><button class="btn btn-paper" onclick="CoupleLife.netConnect()"><i class="ti ti-plug-connected"></i> Connect extension</button><a href="/netflix-sync.html" target="_blank" rel="noopener">How to install ↗</a></div><div class="tg-muted" id="ds-net-status">Not connected yet.</div></details>':'')+'</div>'+
       (np?'<div class="tg-card np"><div class="tg-eyebrow">Watching</div><h3>'+esc(np.title||'Movie night')+'</h3><div class="np-big" id="npBig"></div><div class="tg-row">'+
         (np.paused?'<button class="btn btn-coral" onclick="DSP.npResume()">Resume for both</button>':'<button class="btn btn-paper" onclick="DSP.npPause()">Pause for both</button>')+'</div></div>'+reactBar()+chatBox():'');
   }
@@ -965,9 +967,15 @@ function mountYT(){
   loadYTApi(function(){
     if(!$('ytPlayer')) return;
     W.player=new YT.Player('ytPlayer',{videoId:W.vid,playerVars:{playsinline:1,rel:0,modestbranding:1},events:{
-      onReady:function(){ if(W.pending){ applyState(W.pending); W.pending=null; } },
+      onReady:function(){ W._lastPollTime=W.player.getCurrentTime(); if(W.pending){ applyState(W.pending); W.pending=null; } if(W._ytSyncTimer)clearInterval(W._ytSyncTimer); W._ytSyncTimer=setInterval(function(){
+          if(!W.player||!W.player.getCurrentTime||Date.now()<W.applying)return;
+          try{var now=W.player.getCurrentTime(),prev=W._lastPollTime,playing=W.player.getPlayerState()===1;
+            if(prev!==null&&Math.abs((now-prev)-(playing?1.5:0))>2.8){DSP.send({t:'w-state',playing:playing,time:now,action:'seek'});}
+            W._lastPollTime=now;
+          }catch(e){}
+        },1500); },
       onStateChange:function(e){ if(Date.now()<W.applying) return;
-        if(e.data===1||e.data===2){ DSP.send({t:'w-state',playing:e.data===1,time:W.player.getCurrentTime()}); } },
+        if(e.data===1||e.data===2){ var t=W.player.getCurrentTime();W._lastPollTime=t;DSP.send({t:'w-state',playing:e.data===1,time:t}); } },
       onError:function(e){ toast((e.data===101||e.data===150)?'This video’s owner doesn’t allow it to play inside other apps. Try another link.':'The video could not load.'); }
     }});
   });
@@ -976,14 +984,14 @@ function applyState(s){
   var W=DSP.watch, pl=W.player; if(!pl||!pl.seekTo){ W.pending=s; return; }
   W.applying=Date.now()+1200;
   try{ var cur=pl.getCurrentTime?pl.getCurrentTime():0; var t=s.time+(s.playing?Math.max(0,(Date.now()-s.at)/1000):0);
-    if(Math.abs(cur-t)>1.5) pl.seekTo(t,true); if(s.playing) pl.playVideo(); else pl.pauseVideo(); }catch(e){}
+    if(Math.abs(cur-t)>1.5) pl.seekTo(t,true); if(s.playbackRate&&pl.setPlaybackRate)pl.setPlaybackRate(s.playbackRate); if(s.playing) pl.playVideo(); else pl.pauseVideo(); W._lastPollTime=t; }catch(e){}
 }
 function watchRecv(m){
   var W=DSP.watch;
   if(m.t==='w-load'){ if(W.vid){ W.vid=m.vid; if(active('watch')) renderWatch(); toast(esc(m.name)+' changed the video'); }
     else { W.invite={vid:m.vid,name:m.name,mode:m.mode}; if(active('watch')) renderWatch(); else toast(esc(m.name)+' started a watch party · open Watch Together to join'); } return; }
   if(m.t==='w-state'){ if(W.vid) applyState(m); return; }
-  if(m.t==='w-sync?'){ if(W.player&&W.player.getCurrentTime){ DSP.send({t:'w-state',playing:W.player.getPlayerState()===1,time:W.player.getCurrentTime()}); } return; }
+  if(m.t==='w-sync?'){ if(W.player&&W.player.getCurrentTime){ DSP.send({t:'w-state',playing:W.player.getPlayerState()===1,time:W.player.getCurrentTime(),playbackRate:W.player.getPlaybackRate?W.player.getPlaybackRate():1}); } return; }
   if(m.t==='w-react'){ floatReact(m.e); return; }
   if(m.t==='w-chat'){ W.chat.push({who:m.name,text:m.text}); paintChat(); if(!active('watch')) toast(esc(m.name)+': '+esc(m.text)); return; }
   if(m.t==='w-np'){ W.mode='np'; W.np={title:m.title,startAt:Date.now()+3500-(Date.now()-m.at>0&&Date.now()-m.at<3000?Date.now()-m.at:0),elapsed:m.elapsed||0,paused:false}; if(active('watch')) renderWatch(); else toast(esc(m.name)+' started a movie night countdown · open Watch Together'); return; }
@@ -1157,7 +1165,7 @@ var css=`
 .sl-board{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:480px;margin:0 auto 12px}
 .sl-c{position:relative;aspect-ratio:1;border-radius:10px;background:var(--paper);border:1px solid var(--ls);padding:4px;font-size:11px}
 .sl-c:nth-child(odd){background:#F3E7D3}.sl-c.goal{background:var(--corals)}.sl-c .n{color:var(--inkm);font:500 10px 'DM Mono',monospace}
-.sl{position:absolute;right:3px;bottom:3px;font-style:normal;font-size:10px}.sl.up{color:var(--ok)}.sl.dn{color:var(--corald)}
+.sl-c .sl{position:absolute;right:3px;bottom:3px;font-style:normal;font-size:10px}.sl-c .sl.up{color:var(--ok)}.sl-c .sl.dn{color:var(--corald)}
 .tok{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21% 0 0 -30%;border-radius:50%;box-shadow:0 2px 0 rgba(0,0,0,.2),0 0 0 2px #fff;transition:all .3s}.tok.t2{margin-left:-8%}
 .dice-btn .die{font-size:26px;line-height:1}
 @media(max-width:600px){.sea-wrap{grid-template-columns:1fr}.wr-keys{grid-template-columns:repeat(7,1fr)}}

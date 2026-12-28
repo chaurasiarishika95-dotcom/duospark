@@ -1,14 +1,14 @@
 {
-  "name": "duospark-secure-candidate",
+  "name": "duospark-experience-upgrade",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=18"
   },
   "scripts": {
-    "check:syntax": "node --check api/gemini.js && node --check api/recommend.js && node --check api/live-token.js && node --check lib/api-security.js",
+    "check:syntax": "node --check api/gemini.js && node --check api/recommend.js && node --check api/live-token.js && node --check lib/api-security.js && node --check together.js && node --check couple-life.js && node --check profile-edit.js && node --check chrome-extension/service-worker.js && node --check chrome-extension/netflix-content.js && node --check chrome-extension/app-bridge.js && node --check chrome-extension/popup.js && node --check chrome-extension/netflix-page.js",
     "check:html": "node scripts/check-inline-script.mjs",
-    "check": "npm run check:syntax && npm run check:html && npm run check:security",
-    "check:security": "node scripts/check-security-invariants.mjs"
+    "check:security": "node scripts/check-security-invariants.mjs",
+    "check": "npm run check:syntax && npm run check:html && npm run check:security"
   }
 }
