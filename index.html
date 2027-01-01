@@ -2317,6 +2317,7 @@ var SUPABASE_URL='https://tgxgmytaifgpqfvmtsqo.supabase.co';
 var SUPABASE_PUBLISHABLE_KEY='sb_publishable_b9XkYaBcpwjZFzU2aP70kQ_qONavz1X';
 var DUOSPARK_APP_URL='https://duosparks.vercel.app/'; // Production share URL — never use file://, localhost, or a Vercel preview URL.
 var DS_SUPABASE=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{flowType:'pkce',autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
+function dsIsTestSite(){return /\.vercel\.app$/.test(location.hostname)&&location.hostname!==new URL(DUOSPARK_APP_URL).hostname;}
 async function duoSparkApiFetch(path,options){
   var sessionResult=await DS_SUPABASE.auth.getSession();
   if(sessionResult.error||!sessionResult.data||!sessionResult.data.session)throw new Error('Please sign in to use this feature.');
@@ -2398,12 +2399,20 @@ async function saveRemoteUser(u){
   var r=await DS_SUPABASE.from('profiles').update({name:clean.name||'',profile_data:clean}).eq('id',u.id);
   if(r.error)throw r.error;
 }
+// Saves the shared couple record only if nobody else has saved since it was read.
+// Returns false when the partner saved first, so the caller can re-read and try again.
 async function saveRemoteCouple(c){
   if(!c||!c.id)throw new Error('Missing couple');
-  var clean=Object.assign({},c);
+  var rev=c._rev,clean=Object.assign({},c);
   delete clean.letters; // Letters are private rows, never part of shared couple JSON.
-  var r=await DS_SUPABASE.from('couples').update({couple_data:clean}).eq('id',c.id);
+  clean._rev=(Number(rev)||0)+1;
+  var q=DS_SUPABASE.from('couples').update({couple_data:clean}).eq('id',c.id);
+  q=(rev===undefined||rev===null)?q.is('couple_data->>_rev',null):q.eq('couple_data->>_rev',String(rev));
+  var r=await q.select('id');
   if(r.error)throw r.error;
+  if(!r.data||!r.data.length)return false;
+  c._rev=clean._rev;
+  return true;
 }
 async function createProfileViaAuth(profile,allowCreate){
   var clean=safeProfileData(profile||{});
@@ -2453,16 +2462,21 @@ function curUser(){return SESSION.currentUserId?APP_DATA.users[SESSION.currentUs
 function partnerOf(u){return u&&u.partnerId?APP_DATA.users[u.partnerId]:null;}
 function coupleOf(u){return u&&u.coupleId?APP_DATA.couples[u.coupleId]:null;}
 async function persistCoupleLatest(coupleId, mutateFn){
-  var rr=await DS_SUPABASE.from('couples').select('id,partner_one,partner_two,status,couple_data').eq('id',coupleId).maybeSingle();
-  if(rr.error)throw rr.error;
-  if(!rr.data)throw new Error('Couple not found');
-  var latest=rr.data.couple_data||{};
-  latest.id=rr.data.id;
-  latest.member1=latest.member1||rr.data.partner_one;
-  latest.member2=latest.member2||rr.data.partner_two;
-  latest.status=rr.data.status||latest.status||'connected';
-  await mutateFn(latest);
-  await saveRemoteCouple(latest);
+  var latest=null,saved=false;
+  for(var attempt=0;attempt<6&&!saved;attempt++){
+    if(attempt)await new Promise(function(done){setTimeout(done,80*attempt+Math.random()*160);});
+    var rr=await DS_SUPABASE.from('couples').select('id,partner_one,partner_two,status,couple_data').eq('id',coupleId).maybeSingle();
+    if(rr.error)throw rr.error;
+    if(!rr.data)throw new Error('Couple not found');
+    latest=rr.data.couple_data||{};
+    latest.id=rr.data.id;
+    latest.member1=latest.member1||rr.data.partner_one;
+    latest.member2=latest.member2||rr.data.partner_two;
+    latest.status=rr.data.status||latest.status||'connected';
+    await mutateFn(latest);
+    saved=await saveRemoteCouple(latest);
+  }
+  if(!saved)throw new Error('Your partner was saving at the same time. Please try again.');
   var lettersResult=await DS_SUPABASE.rpc('list_my_letters');
   if(lettersResult.error)throw lettersResult.error;
   latest.letters=Array.isArray(lettersResult.data)?lettersResult.data:[];
@@ -2494,6 +2508,7 @@ async function syncSharedState(showConnectedToast){
     if(pr.error)throw pr.error;
     if(!pr.data)return false;
     var u=pr.data.profile_data||{};u.id=pr.data.id;u.name=pr.data.name||u.name;u.email=pr.data.email||u.email||'';
+    var linkOf=function(x){return JSON.stringify([x.coupleId||null,x.partnerId||null,x.partnerName||'',x.partnerCity||'']);},linkBefore=linkOf(u);
     APP_DATA.users[before]=u;
 
     // IMPORTANT: do not rely only on profile_data.coupleId. After a partner
@@ -2525,7 +2540,7 @@ async function syncSharedState(showConnectedToast){
       }
       // Persist the relationship pointers back onto the current user's
       // profile_data so future sessions start connected too.
-      await saveRemoteUser(u);
+      if(linkOf(u)!==linkBefore)await saveRemoteUser(u);
       APP_DATA.users[u.id]=u;
     } else {
       // No couple means genuinely waiting; keep the invite flow intact.
@@ -2541,6 +2556,7 @@ async function syncSharedState(showConnectedToast){
       if(showConnectedToast)showToast('❤️ '+(u.partnerName||'Your partner')+' joined DuoSpark!');
       renderApp();return true;
     }
+    if(u.coupleId&&window.DSP&&DSP.onShared)DSP.onShared(APP_DATA.couples[u.coupleId]);
     if(coupleChanged){
       // Shared data can change on any screen. Refresh the screen the user is
       // actually looking at instead of only refreshing Home.
@@ -2557,8 +2573,9 @@ async function syncSharedState(showConnectedToast){
       // If the other partner starts a shared Date Room, bring the partner
       // into the same room so the session starts together.
       var ad=APP_DATA.couples[u.coupleId]&&APP_DATA.couples[u.coupleId].activeDate;
-      if(ad&&ad.status==='active'&&ad.startedBy&&ad.startedBy!==u.id&&(!active||active.id!=='asc-room')){
-        goScreen('room');
+      if(ad&&ad.status==='active'&&ad.startedBy&&ad.startedBy!==u.id&&window.DS_JOINED_DATE!==ad.startedAt){
+        window.DS_JOINED_DATE=ad.startedAt; // only once per date, so Watch and Play are not interrupted
+        if(!active||active.id!=='asc-room')goScreen('room');
       }
       return true;
     }
@@ -2618,7 +2635,10 @@ async function init(){
       try{await createProfileViaAuth({},false);loaded=await loadRemoteData();}catch(legacyError){console.info('No linked DuoSpark profile found for this Auth user.');}
     }
     if(loaded){showView('app');renderApp();return;}
+    if(session){startProfileFor(session.user);return;}
     showView('marketing');buildMarketing();
+    var authError=params.get('error_description')||new URLSearchParams(location.hash.slice(1)).get('error_description');
+    if(authError)showToast('Sign-in did not finish: '+authError);
   }catch(e){
     console.error('DuoSpark initialization failed',e);
     resetData();SESSION.currentUserId=null;
@@ -2758,26 +2778,26 @@ function r2(){
   var d=ONB.draft;
   var country=d.country||'India';
   card('<div class="eyebrow">Reach you</div><h2>How can we reach you?</h2><p class="lede sm">We use this for reminders and to personalize dates to your location.</p>'+
-    '<div class="field"><label>Email</label><input type="email" id="f-email" value="'+he(d.email||'')+'" placeholder="riya@example.com" autocomplete="email" autofocus/></div>'+
+    '<div class="field"><label>Email</label><input type="email" id="f-email" value="'+he(d.email||'')+'" placeholder="riya@example.com" autocomplete="email" '+(d.authed?'readonly':'autofocus')+'/>'+(d.authed?'<div class="field-help">You are signed in with this email. <a onclick="switchAccount()" style="cursor:pointer;text-decoration:underline">Use another account</a></div>':'')+'</div>'+
     '<div class="field"><label>Phone / WhatsApp country</label><select id="f-country" onchange="updateGeoFields()">'+geoOptions(country)+'</select></div>'+
     '<div class="field-row"><div class="field"><label>Country code</label><input type="text" id="f-phone-code" value="'+he((DS_GEO[country]||DS_GEO.Other).code)+'" readonly/></div>'+
     '<div class="field"><label>Phone / WhatsApp number</label><input type="tel" id="f-wa" value="'+he(d.phone||'')+'" placeholder="9876543210" inputmode="numeric" autocomplete="tel"/></div></div>'+
     '<div class="field-help" style="margin-top:-8px;margin-bottom:14px">Select your country first. DuoSpark will validate the expected number length and add the country code.</div>'+
     '<div class="field"><label>State / Province</label><select id="f-state" onchange="updateCityFields()"><option value="">Select state / province</option></select></div>'+
     '<div class="field"><label>Your city</label><select id="f-city"><option value="">Select city</option></select><div class="field-help">Choose your city so DuoSpark can personalize dates to your location.</div></div>'+
-    '<div class="field"><label>Password</label><input type="password" id="f-password" placeholder="At least 10 characters" autocomplete="new-password"/><div class="field-help">Use this password to sign back in later.</div></div>'+
+    (d.authed?'':'<div class="field"><label>Password</label><input type="password" id="f-password" placeholder="At least 10 characters" autocomplete="new-password"/><div class="field-help">Use this password to sign back in later.</div></div>')+
     '<button class="btn btn-coral btn-block" onclick="sv2()">Continue <i class="ti ti-arrow-right"></i></button>');
   renderStates(country,d.state||'');
   renderCities(country,d.state||'',d.city||'');
 }
 function sv2(){
-  var e=document.getElementById('f-email').value.trim().toLowerCase(),country=document.getElementById('f-country').value,code=(DS_GEO[country]||DS_GEO.Other).code,w=document.getElementById('f-wa').value.trim(),state=document.getElementById('f-state').value.trim(),c=document.getElementById('f-city').value.trim(),pw=document.getElementById('f-password').value;
+  var e=document.getElementById('f-email').value.trim().toLowerCase(),country=document.getElementById('f-country').value,code=(DS_GEO[country]||DS_GEO.Other).code,w=document.getElementById('f-wa').value.trim(),state=document.getElementById('f-state').value.trim(),c=document.getElementById('f-city').value.trim(),pwEl=document.getElementById('f-password'),pw=pwEl?pwEl.value:'';
   if(!e||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))return showToast('Please enter a valid email address');
   if(!w||!validatePhone(country,w))return showToast('Please enter a valid '+country+' phone number');
   if(!state)return showToast('Please select your state / province');
   if(!c)return showToast('Please enter your city');
-  if(!pw||pw.length<10)return showToast('Please create a password of at least 10 characters');
-  ONB.draft.password=pw;
+  if(!ONB.draft.authed&&(!pw||pw.length<10))return showToast('Please create a password of at least 10 characters');
+  if(pw)ONB.draft.password=pw;
   ONB.draft.email=e;ONB.draft.phone=w;ONB.draft.whatsapp=code+' '+phoneDigits(w);ONB.draft.phoneCountry=country;ONB.draft.phoneCode=code;ONB.draft.state=state;ONB.draft.city=c;onbNext();
 }
 
@@ -2905,7 +2925,7 @@ async function r14(){
       delete ONB.draft.password;
       if(!signup.data||!signup.data.session){
         await pendingOnboardingSave(ONB.draft,ONB.isPartner,ONB.invCode);
-        card('<div class="eyebrow">Verify your email</div><h2>One last step.</h2><p class="lede sm">We have created your secure sign-in. Open the verification email from Supabase, confirm your email address, and return to DuoSpark. Your onboarding details are saved temporarily on this device, without your password.</p><button class="btn btn-coral btn-block" onclick="window.location.reload()">I have verified my email</button><p class="skip-ln">The saved onboarding draft expires after 24 hours.</p>');
+        card('<div class="eyebrow">Verify your email</div><h2>One last step.</h2><p class="lede sm">We have created your secure sign-in. Open the verification email we sent to <strong>'+he(email)+'</strong> and confirm your address. Then come back here, or sign in with your email and password. Your onboarding details are saved temporarily on this device, without your password.</p><button class="btn btn-coral btn-block" onclick="window.location.reload()">I have verified my email</button><p class="skip-ln">The saved onboarding draft expires after 24 hours.</p>');
         return;
       }
     }else{
@@ -2917,6 +2937,8 @@ async function r14(){
     var message=String(e&&e.message||'');
     if(/already registered|already been registered|user already registered/i.test(message))
       showToast('An account already exists for this email. Please sign in instead.');
+    else if(/not authorized|rate limit|sending confirmation|error sending/i.test(message))
+      showToast('We could not send the verification email. Please use Continue with Google for now.');
     else if(/verify your email/i.test(message))
       showToast('Please verify your email before continuing.');
     else showToast('Could not complete signup. Please check your details and try again.');
@@ -2955,7 +2977,7 @@ async function signInWithGoogle(){
     if(inviteCode)redirect+='&invite='+encodeURIComponent(inviteCode);
     var{error}=await DS_SUPABASE.auth.signInWithOAuth({
       provider:'google',
-      options:{redirectTo:redirect}
+      options:{redirectTo:redirect,queryParams:{prompt:'select_account'}} // always let people choose which Google account
     });
     if(error)throw error;
   }catch(err){
@@ -2998,7 +3020,7 @@ async function handleGoogleAuthRedirect(){
     startOnboarding('signup',{isPartner:!!inviteCode,code:inviteCode||null,inviterPreview:preview});
     ONB.draft.email=user.email||'';
     ONB.draft.name=user.user_metadata?.full_name||user.user_metadata?.name||'';
-    ONB.draft.googleAuth=true;
+    ONB.draft.googleAuth=true;ONB.draft.authed=true;
     window.history.replaceState({},'',window.location.pathname);
     return true;
   }catch(err){
@@ -3008,6 +3030,25 @@ async function handleGoogleAuthRedirect(){
   }
 }
 
+// Someone has a working login but no DuoSpark profile yet (for example they verified
+// their email on another phone). Finish the setup instead of sending them away.
+function startProfileFor(user){
+  startOnboarding('signup',{});
+  ONB.draft.email=user&&user.email||'';
+  ONB.draft.name=user&&user.user_metadata&&(user.user_metadata.full_name||user.user_metadata.name)||'';
+  ONB.draft.authed=true;ONB.step=1;renderStep();
+  showToast('You are signed in. Let\'s finish your profile.');
+}
+async function switchAccount(){try{await DS_SUPABASE.auth.signOut({scope:'local'});}catch(e){}SESSION.currentUserId=null;resetData();pendingOnboardingClear();startSignin();}
+async function finishSignIn(user){
+  try{await createProfileViaAuth({},false);}catch(noProfile){console.info('No DuoSpark profile for this login yet.');}
+  if(await loadRemoteData()){enterApp();return;}
+  var pending=await pendingOnboardingRead();
+  if(pending&&String(pending.draft&&pending.draft.email||'').toLowerCase()===String(user&&user.email||'').toLowerCase()){
+    await completeAuthenticatedOnboarding(pending.draft,!!pending.isPartner,pending.inviteCode||null);return;
+  }
+  startProfileFor(user);
+}
 async function doSignIn(){
   var e=document.getElementById('si-email').value.trim().toLowerCase();
   var p=document.getElementById('si-password').value;
@@ -3016,13 +3057,11 @@ async function doSignIn(){
   try{
     var result=await DS_SUPABASE.auth.signInWithPassword({email:e,password:p});
     if(result.error)throw result.error;
-    await createProfileViaAuth({},false);
-    var loaded=await loadRemoteData();
-    if(!loaded)throw new Error('Profile not found');
-    enterApp();
+    await finishSignIn(result.data&&result.data.user);
   }catch(err){
-    console.warn('Supabase Auth sign-in did not complete.');
-    showToast('Sign-in failed. Check your password, or use “Set up secure sign-in” if you are an older beta user.');
+    console.warn('Supabase Auth sign-in did not complete.',err&&err.message);
+    if(/not confirmed/i.test(String(err&&err.message)))showToast('Please open the verification email first, then sign in.');
+    else showToast('Sign-in failed. Check your password, or use “Set up secure sign-in” if you are an older beta user.');
   }
 }
 
@@ -3064,7 +3103,7 @@ function renderApp(){
   startSharedPolling();
 }
 
-async function signOut(){if(!confirm('Sign out?'))return;stopVideo(false);try{await DS_SUPABASE.auth.signOut();}catch(e){}stopSharedPolling();SESSION.currentUserId=null;resetData();pendingOnboardingClear();showView('marketing');buildMarketing();}
+async function signOut(){if(!confirm('Sign out?'))return;stopVideo(true);liveStop();if(window.DSP)DSP.reset();try{await DS_SUPABASE.auth.signOut();}catch(e){}stopSharedPolling();SESSION.currentUserId=null;resetData();pendingOnboardingClear();showView('marketing');buildMarketing();}
 function toggleMenu(){document.getElementById('sidebar').classList.toggle('open');}
 function closeMenu(){document.getElementById('sidebar').classList.remove('open');}
 
@@ -3500,7 +3539,8 @@ function openDate(key){
     '<div class="dt-hero"><span class="dm">'+prettyMode(d.mode)+'</span><h1>'+he(d.title)+'</h1><p>'+he(d.desc)+'</p><div class="dt-quick"><div class="dq"><span class="n">'+d.time+'</span><span class="l">Time</span></div><div class="dq"><span class="n">'+d.cost+'</span><span class="l">Cost</span></div><div class="dq"><span class="n">'+he(d.vibe)+'</span><span class="l">Vibe</span></div>'+(matched?'<div class="dq"><span class="n" style="color:var(--ok)">'+he(fmtWhen(whenOf(key)))+'</span><span class="l">Scheduled</span></div>':'')+'</div></div>'+
     '<div class="dt-body">'+scheduleHtml(key)+aiExtrasSection(key)+
     (d.shopping&&d.shopping.length?'<div class="dtSec"><h4>Shopping list</h4><ul class="sh-list">'+d.shopping.map(function(s){return'<li><span><strong>'+he(s.item)+'</strong> · <span style="color:var(--inkm);font-size:10px;font-family:DM Mono,monospace">'+he(s.cost)+'</span></span>'+(s.link?'<a href="'+s.link+'" target="_blank" class="amz">Buy on Amazon →</a>':'')+'</li>';}).join('')+'</ul></div>':'')+
-    '<div class="dtSec"><h4>'+(d.local?'Find it on the map':'Recipe video to watch friday')+'</h4><a href="'+d.video.url+'" target="_blank" class="vl"><i class="ti ti-player-play"></i><div><strong>'+he(d.video.title)+'</strong><span>'+he(d.video.source)+'</span></div></a></div>'+
+    (d.watch?'<div class="dtSec"><h4>Watch it together in DuoSpark</h4><p style="font-size:14px;margin-bottom:10px">'+he(d.watch.how)+'</p><button class="btn btn-coral" onclick="DSWatch.openIdea(\''+key+'\')"><i class="ti ti-device-tv"></i> Open Watch Together</button></div>':'')+
+    '<div class="dtSec"><h4>'+(d.local?'Find it on the map':d.watch?'Find a video':'Recipe video to watch friday')+'</h4><a href="'+d.video.url+'" target="_blank" class="vl"><i class="ti ti-player-play"></i><div><strong>'+he(d.video.title)+'</strong><span>'+he(d.video.source)+'</span></div></a></div>'+
     (d.preflight&&d.preflight.length?'<div class="dtSec"><h4>Pre-flight (15 min before)</h4><ul class="pre-l">'+d.preflight.map(function(p){return'<li><i class="ti ti-check"></i> '+he(p)+'</li>';}).join('')+'</ul></div>':'')+
     '<div class="dtSec"><h4>Step by step</h4><div class="rst">'+d.steps.map(function(s){return'<div class="rs"><div><div class="rs-t">'+he(s.text)+'</div>'+(s.time!=='—'?'<div class="rs-ti">'+he(s.time)+'</div>':'')+'</div></div>';}).join('')+'</div></div></div>'+
     '<div class="dt-cta">'+(done?'<div class="t">Already completed. See it on your Memory Wall.</div><button class="btn btn-coral" onclick="goScreen(\'memory\')">Memory Wall</button>':matched?(isCoupleStarter(u,couple)?'<div class="t">Both swiped right — you start Date Night for both of you.</div><button class="btn btn-coral" onclick="startRoom(\''+key+'\')">Start Date Night <i class="ti ti-flame"></i></button>':'<div class="t">Waiting for the partner who created DuoSpark to start Date Night.</div><button class="btn btn-paper" disabled><i class="ti ti-lock"></i> Locked until start</button>'):'<div class="t">Both swipe right in your Date Deck to schedule it.</div><button class="btn btn-coral" onclick="goScreen(\'home\')">Back to Home</button>')+'</div>';
@@ -3544,81 +3584,55 @@ async function startRoom(key){
 }
 
 // ============================================================
-// DUOSPARK VIDEO ROOM — free browser WebRTC via Supabase Broadcast
+// LIVE CONNECTION — one private Supabase Realtime channel per couple.
+// Carries games, Watch Together, chat and call set-up. Calls live in call.js.
 // ============================================================
-var VIDEO={pc:null,channel:null,localStream:null,started:false,remoteReady:false,iceQueue:[],role:null};
+var VIDEO={pc:null,channel:null,localStream:null,started:false}; // pc and localStream are filled in by call.js
+var LIVE={state:'off',error:'',joining:null,retry:null,fails:0};
+function liveState(st,err){LIVE.state=st;LIVE.error=err||'';document.dispatchEvent(new CustomEvent('ds-live',{detail:{state:st}}));}
 function videoChannelName(){var u=curUser();return u&&u.coupleId?'duospark-video-'+u.coupleId:null;}
-async function setupVideoChannel(){
-  var name=videoChannelName();if(!name)return null;
-  if(VIDEO.channel)return VIDEO.channel;
-  VIDEO.channel=DS_SUPABASE.channel(name,{config:{private:true,broadcast:{ack:true}}});
-  VIDEO.channel.on('broadcast',{event:'play'},function(evt){try{if(window.DSP)window.DSP.recv(evt.payload||{});}catch(e){console.warn(e);}});
-  VIDEO.channel.on('broadcast',{event:'signal'},async function(evt){
-    var m=evt.payload||{}; if(!m||m.from===curUser().id)return;
-    try{
-      if(m.type==='ready'){
-        VIDEO.remoteReady=true;
-        if(VIDEO.started && VIDEO.role==='caller') await sendVideoOffer();
-      } else if(m.type==='offer'){
-        VIDEO.role='callee';
-        await ensurePeer(false);
-        await VIDEO.pc.setRemoteDescription(new RTCSessionDescription(m.data));
-        while(VIDEO.iceQueue.length) await VIDEO.pc.addIceCandidate(VIDEO.iceQueue.shift());
-        var ans=await VIDEO.pc.createAnswer();
-        await VIDEO.pc.setLocalDescription(ans);
-        await VIDEO.channel.send({type:'broadcast',event:'signal',payload:{type:'answer',data:ans,from:curUser().id}});
-      } else if(m.type==='answer'){
-        if(VIDEO.pc){await VIDEO.pc.setRemoteDescription(new RTCSessionDescription(m.data));while(VIDEO.iceQueue.length) await VIDEO.pc.addIceCandidate(VIDEO.iceQueue.shift());}
-      } else if(m.type==='ice'){
-        if(VIDEO.pc && VIDEO.pc.remoteDescription) await VIDEO.pc.addIceCandidate(new RTCIceCandidate(m.data));
-        else VIDEO.iceQueue.push(new RTCIceCandidate(m.data));
-      } else if(m.type&&m.type.indexOf('host-')===0){onHostSignal(m);
-      } else if(m.type==='hangup'){stopVideo(false);}
-    }catch(e){console.warn('video signal error',e);}
-  });
-  await VIDEO.channel.subscribe();
-  return VIDEO.channel;
+// Resolves to the channel only once it is really connected, or null. Retries by itself in the background.
+function setupVideoChannel(){
+  var name=videoChannelName();if(!name)return Promise.resolve(null);
+  if(VIDEO.channel&&LIVE.state==='on')return Promise.resolve(VIDEO.channel);
+  if(LIVE.joining)return LIVE.joining;
+  clearTimeout(LIVE.retry);liveState('connecting');
+  LIVE.joining=(async function(){
+    if(VIDEO.channel){var old=VIDEO.channel;VIDEO.channel=null;try{await DS_SUPABASE.removeChannel(old);}catch(e){}}
+    try{if(DS_SUPABASE.realtime&&DS_SUPABASE.realtime.setAuth)await DS_SUPABASE.realtime.setAuth();}catch(e){console.warn('realtime auth',e);}
+    var ch=DS_SUPABASE.channel(name,{config:{private:true,broadcast:{ack:true}}});
+    ch.on('broadcast',{event:'play'},function(evt){try{if(window.DSP)window.DSP.recv(evt.payload||{});}catch(e){console.warn(e);}});
+    ch.on('broadcast',{event:'signal'},function(evt){var m=evt.payload||{},u=curUser();if(!u||m.from===u.id)return;
+      if(m.type&&m.type.indexOf('host-')===0)onHostSignal(m);else if(window.DSCall)DSCall.onSignal(m);});
+    return await new Promise(function(done){
+      var t=setTimeout(function(){fin(null,'timeout');},12000),settled=false;
+      function fin(c,why){if(settled)return;settled=true;clearTimeout(t);LIVE.joining=null;
+        if(c){VIDEO.channel=c;LIVE.fails=0;liveState('on');done(c);}
+        else{liveState('error',why);try{DS_SUPABASE.removeChannel(ch);}catch(e){}liveRetry();done(null);}}
+      ch.subscribe(function(status,err){
+        if(status==='SUBSCRIBED'){if(!settled)fin(ch);else if(VIDEO.channel===ch)liveState('on');return;}
+        if(!settled)fin(null,String(err&&err.message||status));
+        else if(VIDEO.channel===ch&&LIVE.state==='on'){VIDEO.channel=null;liveState('error',String(err&&err.message||status));try{DS_SUPABASE.removeChannel(ch);}catch(e){}liveRetry();}
+      });
+    });
+  })().catch(function(e){LIVE.joining=null;liveState('error',String(e&&e.message||e));liveRetry();return null;});
+  return LIVE.joining;
 }
-async function sendVideoOffer(){
-  if(!VIDEO.pc)return;
-  var offer=await VIDEO.pc.createOffer();
-  await VIDEO.pc.setLocalDescription(offer);
-  await VIDEO.channel.send({type:'broadcast',event:'signal',payload:{type:'offer',data:offer,from:curUser().id}});
-}
-async function ensurePeer(initiator){
-  if(VIDEO.pc)return VIDEO.pc;
-  await setupVideoChannel();
-  VIDEO.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
-  VIDEO.pc.onicecandidate=function(e){if(e.candidate&&VIDEO.channel)VIDEO.channel.send({type:'broadcast',event:'signal',payload:{type:'ice',data:e.candidate.toJSON?e.candidate.toJSON():e.candidate,from:curUser().id}});};
-  VIDEO.pc.ontrack=function(e){var v=document.getElementById('remote-video');if(v){v.srcObject=e.streams[0];v.play().catch(function(){});}var s=document.getElementById('video-status');if(s)s.textContent='Connected';};
-  VIDEO.pc.onconnectionstatechange=function(){if(VIDEO.pc&&VIDEO.pc.connectionState==='connected'){setTimeout(function(){hostWireRemote();hostRoute();renderHostPanel();},300);}var s=document.getElementById('video-status');if(s){var st=VIDEO.pc.connectionState;s.textContent=st==='connected'?'Connected':st==='connecting'?'Connecting…':st==='failed'?'Connection failed — try again':'Waiting for partner…';}};
-  if(VIDEO.localStream)VIDEO.localStream.getTracks().forEach(function(t){VIDEO.pc.addTrack(t,VIDEO.localStream);});
-  if(initiator){VIDEO.role='caller';if(VIDEO.remoteReady)await sendVideoOffer();}
-  return VIDEO.pc;
-}
-async function startVideo(){
-  var u=curUser();if(!u||!u.coupleId)return showToast('Connect with your partner first');
-  try{
-    await setupVideoChannel();
-    VIDEO.localStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
-    VIDEO.started=true;VIDEO.role='caller';
-    renderVideoPanel();
-    var lv=document.getElementById('local-video');if(lv){lv.srcObject=VIDEO.localStream;lv.muted=true;await lv.play().catch(function(){});}
-    var s=document.getElementById('video-status');if(s)s.textContent='Waiting for partner…';
-    await ensurePeer(true);
-    await VIDEO.channel.send({type:'broadcast',event:'signal',payload:{type:'ready',from:curUser().id}});
-    if(VIDEO.remoteReady)await sendVideoOffer();
-  }catch(e){console.error(e);showToast('Camera/microphone permission is needed for DuoSpark video.');}
-}
-function renderVideoPanel(){var box=document.getElementById('video-panel');if(!box)return;box.innerHTML='<div class="video-room"><video id="remote-video" autoplay playsinline></video><video id="local-video" class="video-local" autoplay muted playsinline></video><div class="video-empty" id="video-empty"><i class="ti ti-video"></i><strong>DuoSpark video</strong><p>Stay in your Date Room while you talk.</p><button class="btn btn-coral" onclick="startVideo()">Start video</button></div></div><div class="video-status" id="video-status">Not connected</div><button class="btn btn-paper" style="margin-top:8px" onclick="stopVideo(true)">End video</button>';if(VIDEO.localStream){document.getElementById('video-empty').style.display='none';var lv=document.getElementById('local-video');lv.srcObject=VIDEO.localStream;lv.play().catch(function(){});}}
-function stopVideo(send){if(send&&VIDEO.channel)VIDEO.channel.send({type:'broadcast',event:'signal',payload:{type:'hangup',from:curUser().id}});if(VIDEO.pc){VIDEO.pc.close();VIDEO.pc=null;}if(VIDEO.localStream){VIDEO.localStream.getTracks().forEach(function(t){t.stop();});VIDEO.localStream=null;}VIDEO.started=false;VIDEO.remoteReady=false;VIDEO.iceQueue=[];VIDEO.role=null;HOST.peerSender=null;HOST.origTrack=null;HOST.remoteSrc=null;renderVideoPanel();}
+function liveRetry(){clearTimeout(LIVE.retry);if(!SESSION.currentUserId)return;LIVE.fails++;LIVE.retry=setTimeout(function(){if(SESSION.currentUserId)setupVideoChannel();},Math.min(30000,1500*LIVE.fails));}
+function liveStop(){clearTimeout(LIVE.retry);LIVE.fails=0;if(VIDEO.channel){try{DS_SUPABASE.removeChannel(VIDEO.channel);}catch(e){}VIDEO.channel=null;}liveState('off');}
+window.addEventListener('online',function(){if(SESSION.currentUserId)setupVideoChannel();});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&SESSION.currentUserId&&LIVE.state==='error')setupVideoChannel();});
+// Older buttons call these. The call itself is in call.js.
+function startVideo(){if(window.DSCall)DSCall.start(true);}
+function stopVideo(send){if(window.DSCall)DSCall.end(send!==false);}
+function renderVideoPanel(){if(window.DSCall)DSCall.paint();}
 // ================= Gemini Live AI date host (optional) =================
 // One partner runs the host. Modes: 'me' (only I hear it) or 'both' (my partner hears it through the video call).
 // The other partner can switch it off for themselves at any time.
 var LIVE_WS_URL='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained';
 var HOST={on:false,mode:'both',status:'',ws:null,ctx:null,node:null,micStream:null,ownMic:false,inputs:[],gain:null,peerDest:null,peerSender:null,origTrack:null,playHead:0,sources:[],lastIdx:-1,partnerHears:true,remote:null,iHear:true,caption:''};
 function hostSetStatus(t){HOST.status=t;var el=document.getElementById('host-status');if(el)el.textContent=t;}
-async function hostSignal(type,data){try{if(!VIDEO.channel)await setupVideoChannel();if(VIDEO.channel)VIDEO.channel.send({type:'broadcast',event:'signal',payload:Object.assign({type:type,from:curUser().id},data||{})});}catch(e){}}
+async function hostSignal(type,data){try{var ch=await setupVideoChannel();if(ch)ch.send({type:'broadcast',event:'signal',payload:Object.assign({type:type,from:curUser().id},data||{})});}catch(e){}}
 function onHostSignal(m){
   if(m.type==='host-state'){HOST.remote=m.on?{mode:m.mode,by:m.by}:null;renderHostPanel();}
   else if(m.type==='host-pref'){HOST.partnerHears=!!m.hear;hostRoute();renderHostPanel();}
@@ -3774,7 +3788,7 @@ function hostSyncStep(){
 function renderRoomActive(){
   var d=DATES[ROOM.dateKey];var u=curUser();var p=partnerOf(u);if(!d)return;
   setTimeout(hostSyncStep,0);
-  if(!VIDEO.channel)setupVideoChannel().catch(function(){}); // so both partners get AI-host updates
+  setupVideoChannel(); // so both partners get AI-host updates
   var idx=Math.min(ROOM.stepIdx||0,d.steps.length-1);
   var dots=d.steps.map(function(_,i){return'<div class="rdot '+(i<idx?'dn':i===idx?'cr':'')+'"></div>';}).join('');
   var step=d.steps[idx];var waLink='https://wa.me/'+(p?p.whatsapp.replace(/[^0-9]/g,''):'');
@@ -3901,5 +3915,7 @@ document.querySelectorAll('.v-tb').forEach(function(b){b.onclick=function(){docu
 (function(){var v=document.getElementById('v-fv');if(!v)return;var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(rm)return;var load=function(){[].forEach.call(v.querySelectorAll('source'),function(s){s.src=s.dataset.src});v.load();};var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){if(!v.dataset.l){v.dataset.l=1;load();}v.play().catch(function(){});}else{v.pause();}})},{rootMargin:'200px'});io.observe(v);})();
 </script>
 <script src="/together.js"></script>
+<script src="/call.js"></script>
+<script src="/watch.js"></script>
 </body>
 </html>

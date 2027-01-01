@@ -24,28 +24,54 @@ DSP.send = async function(m){
   if(DSP.testBus){ DSP.testBus.postMessage(m); return true; }
   if(!u.coupleId || typeof setupVideoChannel!=='function') return false;
   try{ var ch=await setupVideoChannel(); if(!ch) return false;
-    await ch.send({type:'broadcast',event:'play',payload:m}); return true;
+    return (await ch.send({type:'broadcast',event:'play',payload:m}))==='ok';
   }catch(e){ console.warn('DuoSpark send failed',e); return false; }
 };
+/* How far apart the two phones' clocks are. off = partner's clock minus mine, in ms. */
+DSP.clock={off:0,rtt:Infinity,at:0};
+DSP.syncClock=function(){ for(var i=0;i<4;i++) setTimeout(function(){ DSP.send({t:'c-ping',t0:Date.now()}); },i*350); };
+DSP.fromPartner=function(ts){ return ts-DSP.clock.off; };
+function clockPong(m){ var t2=Date.now(), rtt=t2-m.t0, C=DSP.clock; if(rtt<0||rtt>6000) return;
+  if(rtt<=C.rtt*1.1||t2-C.at>60000){ C.off=m.t1-(m.t0+t2)/2; C.rtt=rtt; C.at=t2; } }
 DSP.recv = function(m){
   var u=me(); if(!u || !m || m.from===u.id) return;
-  if(m.t==='ping'){ DSP.lastPartnerPing=Date.now(); if(active('ourroom')) paintPresence(); if(m.ask) DSP.send({t:'ping'}); return; }
+  if(m._sig){ if(window.DSCall) DSCall.onSignal(m._sig); return; }
+  if(m.t==='c-ping'){ DSP.lastPartnerPing=Date.now(); DSP.send({t:'c-pong',t0:m.t0,t1:Date.now()}); return; }
+  if(m.t==='c-pong'){ DSP.lastPartnerPing=Date.now(); clockPong(m); return; }
+  if(m.t==='ping'){ var was=partnerHere(); DSP.lastPartnerPing=Date.now(); if(active('ourroom')) paintPresence(); if(!was&&!DSP.testBus) DSP.syncClock(); if(m.ask) DSP.send({t:'ping'}); return; }
   if(m.t==='starter'){ DSP.starterIdx=m.i; if(active('ourroom')) showStarter(m.i,true); else toast(esc(m.name)+' picked a conversation starter in Our Room'); return; }
   if(m.t==='decor') return decorRecv(m);
   if(m.t && m.t.indexOf('g-')===0) return gameRecv(m);
-  if(m.t && m.t.indexOf('w-')===0) return watchRecv(m);
+  if(m.t && m.t.indexOf('w-')===0 && window.DSWatch) return DSWatch.recv(m);
 };
 DSP.init = function(){
   var u=me(); if(!u || !u.coupleId || DSP._inited) return;
   DSP._inited=true;
-  if(!DSP.testBus && typeof setupVideoChannel==='function') setupVideoChannel().catch(function(){});
-  setInterval(function(){ if(active('ourroom')||active('play')||active('watch')) DSP.send({t:'ping'}); }, 20000);
+  if(!DSP.testBus && typeof setupVideoChannel==='function') setupVideoChannel().then(function(ch){ if(ch){ DSP.send({t:'ping',ask:1}); DSP.syncClock(); } });
+  DSP._pingT=setInterval(function(){ if(active('ourroom')||active('play')||active('watch')) DSP.send({t:'ping'}); }, 20000);
+};
+DSP.reset=function(){ clearInterval(DSP._pingT); DSP._inited=false; DSP.game=null; DSP.invite=null; DSP._seenInv={}; DSP.clock={off:0,rtt:Infinity,at:0}; hideInviteBanner(); if(window.DSWatch) DSWatch.reset(); };
+/* Saved copy of "what is happening right now" (game invite, watch party, ringing call).
+   A partner who was not connected at that second still sees it: the app checks every 3 seconds and at sign-in. */
+DSP.persistLive=function(kind,val){
+  var u=me(); if(!u||!u.coupleId||typeof persistCoupleLatest!=='function') return Promise.resolve();
+  var row=val?Object.assign({by:u.id,name:u.name,at:Date.now()},val):null;
+  return persistCoupleLatest(u.coupleId,function(c){ c.live=c.live||{}; if(row) c.live[kind]=row; else delete c.live[kind]; }).catch(function(e){ console.warn('live save failed',e); });
+};
+DSP._seenInv={};
+DSP.onShared=function(c){
+  var u=me(), l=c&&c.live; if(!u||!l) return;
+  var g=l.game;
+  if(g&&g.by!==u.id&&GAMES[g.game]&&!DSP._seenInv[g.sid]&&!(DSP.game&&DSP.game.sid===g.sid)&&Math.abs(Date.now()-g.at)<20*60000){ if(!DSP.invite||DSP.invite.sid!==g.sid) gotInvite({sid:g.sid,game:g.game,init:g.init,name:g.name,from:g.by}); }
+  else if(!g&&DSP.invite&&DSP.invite.saved){ DSP.invite=null; hideInviteBanner(); if(active('play')&&!DSP.game) renderPlay(); }
+  if(window.DSCall) DSCall.onShared(l);
+  if(window.DSWatch) DSWatch.onShared(l);
 };
 function active(s){ var el=$('asc-'+s); return !!(el && el.classList.contains('active')); }
 function partnerHere(){ return Date.now()-DSP.lastPartnerPing < 50000; }
 
 /* ---------------- screens + navigation (additive) ---------------- */
-var MY_SCREENS={ourroom:function(){renderOurRoom();}, play:function(){renderPlay();}, watch:function(){renderWatch();}};
+var MY_SCREENS={ourroom:function(){renderOurRoom();}, play:function(){renderPlay();}, watch:function(){if(window.DSWatch)DSWatch.render();}};
 function addScaffold(){
   var main=document.querySelector('.app-main');
   if(main && !$('asc-ourroom')){
@@ -73,19 +99,23 @@ function wrapGlobals(){
         $('asc-'+s).classList.add('active');
         document.querySelectorAll('.sb-link').forEach(function(e){e.classList.toggle('active',e.dataset.s===s);});
         if(typeof closeMenu==='function') closeMenu();
-        MY_SCREENS[s](); DSP.init(); DSP.send({t:'ping',ask:1});
+        if(DSP.game && DSP.game.stage!=='done' && s!=='play') leaveGame(true);
+        if(s!=='watch'&&window.DSWatch) DSWatch.away();
+        MY_SCREENS[s](); DSP.init(); if(window.DSCall) DSCall.paint(); DSP.send({t:'ping',ask:1});
         try{ window.scrollTo(0,0); }catch(e){}
         return;
       }
       if(DSP.game && DSP.game.stage!=='done' && s!=='play') leaveGame(true);
+      if(window.DSWatch) DSWatch.away();
       orig(s);
       if(s==='room') decorateDateRoom();
+      if(window.DSCall) DSCall.paint();
     };
     window.goScreen._ds=true;
   }
   if(typeof window.renderApp==='function' && !window.renderApp._ds){
     var ra=window.renderApp;
-    window.renderApp=function(){ addScaffold(); var r=ra.apply(this,arguments); DSP.init(); return r; };
+    window.renderApp=function(){ addScaffold(); var r=ra.apply(this,arguments); DSP.init(); if(window.DSCall) DSCall.paint(); DSP.onShared(couple()); openFromLink(); return r; };
     window.renderApp._ds=true;
   }
   if(typeof window.renderRoomActive==='function' && !window.renderRoomActive._ds){
@@ -94,12 +124,19 @@ function wrapGlobals(){
     window.renderRoomActive._ds=true;
   }
 }
+/* Links like ?open=play take a signed-in partner straight to the invite */
+function openFromLink(){ var q=new URLSearchParams(location.search), o=q.get('open'); if(DSP._opened||!MY_SCREENS[o]) return; DSP._opened=true;
+  q.delete('open'); try{ history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')); }catch(e){} setTimeout(function(){ goScreen(o); },0); }
+DSP.shareLink=function(screen,text){ var p=partner(), n=String(p&&p.whatsapp||'').replace(/[^0-9]/g,''), base=dsIsTestSite()?location.origin+'/':DUOSPARK_APP_URL;
+  return 'https://wa.me/'+(n.length>9?n:'')+'?text='+encodeURIComponent(text+' '+base+(base.indexOf('?')<0?'?':'&')+'open='+screen); };
+/* Shown only when the live link between the two phones is down */
+DSP.linkNote=function(){ return (!DSP.testBus&&typeof LIVE!=='undefined'&&LIVE.state==='error')?'<div class="tg-card tg-warn" role="status"><b>Live connection is down.</b> Trying again. Games, sync and calls need it, so check your internet on both phones.</div>':''; };
 /* A small "together" strip inside the existing Date Room */
 function decorateDateRoom(){
   var host=$('asc-room'); if(!host || host.querySelector('.tg-strip')) return;
   var d=document.createElement('div'); d.className='tg-strip';
   d.innerHTML='<span class="tg-strip-t"><i class="ti ti-sparkles"></i> Add to your date</span>'+
-    '<button class="tg-chip" onclick="goScreen(\'watch\')"><i class="ti ti-device-tv"></i> Watch together</button>'+
+    '<button class="tg-chip" onclick="DSWatch.openFromRoom()"><i class="ti ti-device-tv"></i> Watch together</button>'+
     '<button class="tg-chip" onclick="goScreen(\'play\')"><i class="ti ti-device-gamepad-2"></i> Play a game</button>'+
     '<button class="tg-chip" onclick="DSP.openStarter()"><i class="ti ti-message-heart"></i> Conversation starter</button>';
   host.insertBefore(d, host.firstChild ? host.firstChild.nextSibling : null);
@@ -826,9 +863,10 @@ setInterval(function(){ var G=DSP.game; if(!G||!GAMES[G.game]||!GAMES[G.game].dr
 function renderPlay(){
   var el=$('asc-play'); if(!el) return;
   if(DSP.game){ renderGame(); return; }
+  hideInviteBanner();
   var c=couple(); var res=(c&&c.gameResults)||[]; var inv=DSP.invite;
   el.innerHTML='<h1 class="pg-title">Play Together</h1><div class="pg-sub">Quick games for two, 1–4 minutes each. Apart: each on your own phone, live. Together: one phone, side by side.</div>'+
-    (inv?'<div class="tg-card invite"><div><b>'+esc(inv.name)+'</b> invited you to <b>'+esc(GAMES[inv.game].name)+'</b></div><div class="tg-row"><button class="btn btn-coral" onclick="DSP.acceptInvite()">Join game</button><button class="btn btn-paper" onclick="DSP.declineInvite()">Not now</button></div></div>':'')+
+    DSP.linkNote()+(inv?'<div class="tg-card invite"><div><b>'+esc(inv.name)+'</b> invited you to <b>'+esc(GAMES[inv.game].name)+'</b></div><div class="tg-row"><button class="btn btn-coral" onclick="DSP.acceptInvite()">Join game</button><button class="btn btn-paper" onclick="DSP.declineInvite()">Not now</button></div></div>':'')+
     '<div class="mode-sw"><button class="'+(DSP.playMode==='apart'?'on':'')+'" onclick="DSP.setPlayMode(\'apart\')"><i class="ti ti-world"></i> Apart <small>each on your own phone</small></button><button class="'+(DSP.playMode==='together'?'on':'')+'" onclick="DSP.setPlayMode(\'together\')"><i class="ti ti-heart-handshake"></i> Together <small>one phone, side by side</small></button></div>'+
     '<div class="game-grid">'+Object.keys(GAMES).map(function(k){ var g=GAMES[k];
       return '<div class="game-card"><div class="game-ic"><i class="ti '+g.icon+'"></i></div><div class="tg-eyebrow">'+g.kind+' · '+g.time+'</div><h3>'+g.name+'</h3><p>'+g.blurb+'</p>'+
@@ -841,9 +879,18 @@ DSP.startGame=async function(k,first){
   var init=GAMES[k].init({first:first||0});
   DSP.game={sid:rid(),game:k,host:true,myIdx:0,init:init,stage:'waiting',S:null};
   goScreen('play'); renderGame();
-  var ok=await DSP.send({t:'g-invite',sid:DSP.game.sid,game:k,init:init});
-  if(!ok) toast('Could not reach '+pname()+'. Check your connection.');
+  var G=DSP.game;
+  DSP.persistLive('game',{sid:G.sid,game:k,init:init});
+  ringInvite(G);
 };
+/* Keep inviting while we wait, so a partner who opens DuoSpark late still gets it at once */
+function ringInvite(G){ if(DSP.game!==G||G.stage!=='waiting') return;
+  DSP.send({t:'g-invite',sid:G.sid,game:G.game,init:G.init}).then(function(ok){ if(DSP.game===G&&G.stage==='waiting'&&G.linkOk!==ok){ G.linkOk=ok; if(active('play')) renderGame(); } });
+  setTimeout(function(){ ringInvite(G); },4000); }
+function askJoin(G,n){ if(DSP.game!==G||G.stage!=='joining') return; if(n>8){ G.stage='nolink'; renderGame(); return; }
+  DSP.send({t:'g-join',sid:G.sid}); setTimeout(function(){ askJoin(G,n+1); },1800); }
+function gotInvite(inv){ DSP.invite=inv; if(active('play')){ if(!DSP.game) renderPlay(); else if(DSP.game.stage==='done'&&!DSP.game.host) renderGame(); else showInviteBanner(); } else showInviteBanner(); navDot(); }
+function navDot(){ var a=document.querySelector('.sb-link[data-s="play"]'); if(!a) return; var d=a.querySelector('.tg-dot'); if(DSP.invite&&!d){ d=document.createElement('span'); d.className='tg-dot'; d.textContent='Invite'; a.appendChild(d); } else if(!DSP.invite&&d) d.remove(); }
 DSP.move=function(mv,by){
   var G=DSP.game; if(!G||G.stage!=='play') return; var def=GAMES[G.game]; if(by==null||!G.local) by=G.myIdx;
   if(!def.apply(G.S,mv,by)) return;
@@ -855,15 +902,18 @@ function startPlay(G){ G.stage='play'; G.S=GAMES[G.game].setup(G.init); renderGa
 function gameRecv(m){
   var G=DSP.game;
   if(m.t==='g-invite'){
-    DSP.invite={sid:m.sid,game:m.game,init:m.init,name:m.name,from:m.from};
-    if(active('play')) renderGame(), (!G&&renderPlay()); else showInviteBanner();
-    if(active('play')&&G&&G.stage==='done') renderGame();
+    if(!GAMES[m.game]||DSP._seenInv[m.sid]||(G&&G.sid===m.sid)) return;
+    if(G&&G.stage==='waiting'){ /* both invited each other: the lower id's invite wins */
+      if(String(me().id)<String(m.from)) return; DSP.game=null; DSP.invite={sid:m.sid,game:m.game,init:m.init,name:m.name,from:m.from}; DSP.acceptInvite(); return; }
+    if(DSP.invite&&DSP.invite.sid===m.sid) return;
+    gotInvite({sid:m.sid,game:m.game,init:m.init,name:m.name,from:m.from});
     return;
   }
-  if(m.t==='g-cancel'){ if(DSP.invite&&DSP.invite.sid===m.sid){ DSP.invite=null; hideInviteBanner(); if(active('play')&&!G) renderPlay(); } if(G&&G.sid===m.sid&&G.stage!=='done'){ G.stage='left'; renderGame(); } return; }
+  if(m.t==='g-cancel'){ DSP._seenInv[m.sid]=1; if(DSP.invite&&DSP.invite.sid===m.sid){ DSP.invite=null; hideInviteBanner(); if(active('play')&&!G) renderPlay(); } if(G&&G.sid===m.sid&&G.stage!=='done'){ G.stage='left'; renderGame(); } return; }
   if(!G || m.sid!==G.sid) return;
-  if(m.t==='g-decline' && G.host){ G.stage='declined'; renderGame(); return; }
-  if(m.t==='g-join' && G.host && G.stage==='waiting'){ DSP.send({t:'g-start',sid:G.sid}); startPlay(G); return; }
+  if(m.t==='g-decline' && G.host){ G.stage='declined'; DSP.persistLive('game',null); renderGame(); return; }
+  if(m.t==='g-join' && G.host && G.stage==='waiting'){ DSP.send({t:'g-start',sid:G.sid}); DSP.persistLive('game',null); startPlay(G); return; }
+  if(m.t==='g-join' && G.host && G.stage==='play'){ DSP.send({t:'g-start',sid:G.sid}); return; } /* the first start was lost */
   if(m.t==='g-start' && !G.host && G.stage==='joining'){ startPlay(G); return; }
   if(m.t==='g-move' && G.stage==='play'){ var okm=GAMES[G.game].apply(G.S,m.mv,m.by); if(G.game==='tug'&&m.mv.type==='pull'){ paintTug(); return; } renderGame(); checkOver(); return; }
   if(m.t==='g-x' && G.stage==='play' && GAMES[G.game].onX){ GAMES[G.game].onX(G,m); return; }
@@ -885,14 +935,15 @@ function showInviteBanner(){
   b.innerHTML='<span><b>'+esc(inv.name)+'</b> wants to play <b>'+esc(GAMES[inv.game].name)+'</b></span><button class="btn btn-coral" onclick="DSP.acceptInvite()">Join</button><button class="btn btn-paper" onclick="DSP.declineInvite()">Not now</button>';
   document.body.appendChild(b);
 }
-function hideInviteBanner(){ var b=$('tgInvite'); if(b) b.remove(); }
+function hideInviteBanner(){ var b=$('tgInvite'); if(b) b.remove(); setTimeout(navDot,0); }
 DSP.acceptInvite=function(){
-  var inv=DSP.invite; if(!inv) return; hideInviteBanner(); DSP.invite=null;
+  var inv=DSP.invite; if(!inv) return; hideInviteBanner(); DSP.invite=null; DSP._seenInv[inv.sid]=1;
+  if(DSP.game&&DSP.game.stage!=='done'&&DSP.game.sid!==inv.sid) leaveGame(true);
   DSP.game={sid:inv.sid,game:inv.game,host:false,myIdx:1,init:inv.init,stage:'joining',S:null};
-  goScreen('play'); renderGame(); DSP.send({t:'g-join',sid:inv.sid});
+  goScreen('play'); renderGame(); askJoin(DSP.game,0);
 };
-DSP.declineInvite=function(){ var inv=DSP.invite; if(!inv) return; DSP.send({t:'g-decline',sid:inv.sid}); DSP.invite=null; hideInviteBanner(); if(active('play')) renderPlay(); };
-function leaveGame(silent){ var G=DSP.game; if(!G) return; if(G.stage!=='done') DSP.gsend({t:'g-cancel',sid:G.sid}); DSP.game=null; if(!silent&&active('play')) renderPlay(); }
+DSP.declineInvite=function(){ var inv=DSP.invite; if(!inv) return; DSP.send({t:'g-decline',sid:inv.sid}); DSP._seenInv[inv.sid]=1; DSP.persistLive('game',null); DSP.invite=null; hideInviteBanner(); if(active('play')) renderPlay(); };
+function leaveGame(silent){ var G=DSP.game; if(!G) return; if(G.stage!=='done') DSP.gsend({t:'g-cancel',sid:G.sid}); if(G.host&&!G.local&&G.stage==='waiting') DSP.persistLive('game',null); DSP.game=null; if(!silent&&active('play')) renderPlay(); }
 DSP.leaveGame=function(){ leaveGame(false); };
 DSP.backToGames=function(){ DSP.game=null; renderPlay(); };
 DSP.replay=function(){ var G=DSP.game; if(!G) return; var k=G.game, first=G.init&&G.init.first===0?1:0, loc=G.local; DSP.game=null; if(loc) DSP.startLocal(k,first); else DSP.startGame(k,first); };
@@ -900,7 +951,9 @@ function renderGame(){
   var el=$('asc-play'); var G=DSP.game; if(!el||!G) return; var g=GAMES[G.game], P=esc(pname());
   var head='<div class="game-head"><div><div class="tg-eyebrow">'+g.kind+' · '+g.time+'</div><h1 class="pg-title">'+g.name+'</h1></div><button class="btn btn-paper" onclick="'+(G.stage==='done'?'DSP.backToGames()':'DSP.leaveGame()')+'">'+(G.stage==='done'?'Back to games':'Leave')+'</button></div>';
   var body='';
-  if(G.stage==='waiting') body='<div class="tg-card wait"><div class="spin"></div><div>Waiting for <b>'+P+'</b> to join…</div><div class="tg-muted">They’ll see an invite if DuoSpark is open on their phone.</div></div>';
+  if(G.stage==='waiting') body='<div class="tg-card wait"><div class="spin"></div><div>Waiting for <b>'+P+'</b> to join…</div><div class="tg-muted">'+(G.linkOk===false?'The live connection is down. Trying again…':'They’ll see “Join” on any DuoSpark screen, within a few seconds of opening the app. The invite stays for 20 minutes.')+'</div>'+
+    '<div class="tg-row wrap" style="justify-content:center"><a class="btn btn-coral" href="'+esc(DSP.shareLink('play','I just invited you to play '+g.name+' on DuoSpark. Tap to join:'))+'" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i> Nudge on WhatsApp</a></div></div>';
+  else if(G.stage==='nolink') body='<div class="tg-card wait"><div>This invite didn’t connect. <b>'+P+'</b> may have left, or one of you is offline.</div><button class="btn btn-coral" onclick="DSP.backToGames()">Back to games</button></div>';
   else if(G.stage==='joining') body='<div class="tg-card wait"><div class="spin"></div><div>Joining…</div></div>';
   else if(G.stage==='declined') body='<div class="tg-card wait"><div><b>'+P+'</b> can’t play right now.</div><button class="btn btn-coral" onclick="DSP.backToGames()">Back to games</button></div>';
   else if(G.stage==='left') body='<div class="tg-card wait"><div><b>'+P+'</b> left the game.</div><button class="btn btn-coral" onclick="DSP.backToGames()">Back to games</button></div>';
@@ -920,93 +973,8 @@ function renderGame(){
   if(G.stage==='play'&&!G.cover&&g.mount) g.mount(G);
 }
 window.renderPlayPublic=function(){ renderPlay(); };
-/* ---------------- Watch Together ---------------- */
-function ytId(url){ url=String(url||'').trim(); var m=url.match(/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/); if(m) return m[1]; return /^[A-Za-z0-9_-]{11}$/.test(url)?url:null; }
-DSP.watch={mode:'yt',vid:null,player:null,applying:0,chat:[],np:null};
-function renderWatch(){
-  var el=$('asc-watch'); if(!el) return; var W=DSP.watch, P=esc(pname());
-  var tabs='<div class="tg-tabs"><button class="'+(W.mode==='yt'?'on':'')+'" onclick="DSP.watchMode(\'yt\')"><i class="ti ti-brand-youtube"></i> YouTube · synced</button><button class="'+(W.mode==='sing'?'on':'')+'" onclick="DSP.watchMode(\'sing\')"><i class="ti ti-microphone-2"></i> Sing together</button><button class="'+(W.mode==='np'?'on':'')+'" onclick="DSP.watchMode(\'np\')"><i class="ti ti-movie"></i> Netflix / Prime night</button></div>';
-  var body='';
-  if(W.mode==='yt'||W.mode==='sing'){
-    var hint = W.mode==='sing' ? '<div class="tg-muted">Find a karaoke or lyrics video, paste its link, and sing along on a call. <a href="https://www.youtube.com/results?search_query=karaoke+with+lyrics" target="_blank" rel="noopener">Search karaoke on YouTube ↗</a></div>' : '<div class="tg-muted">Paste any YouTube link. Play, pause and skipping stay in sync for both of you.</div>';
-    body='<div class="tg-card"><div class="tg-row wrap"><input id="ytUrl" class="tg-input" placeholder="https://www.youtube.com/watch?v=..." value="'+(W.vid?'https://youtu.be/'+W.vid:'')+'"><button class="btn btn-coral" onclick="DSP.startWatch()">'+(W.vid?'Change video':'Start watch party')+'</button></div>'+hint+'</div>'+
-      (W.invite&&!W.vid?'<div class="tg-card invite"><div><b>'+esc(W.invite.name)+'</b> started a watch party</div><button class="btn btn-coral" onclick="DSP.joinWatch()">Join</button></div>':'')+
-      '<div class="yt-shell" id="ytShell" '+(W.vid?'':'hidden')+'><div id="ytPlayer"></div><div class="react-layer" id="reactLayer"></div></div>'+
-      (W.vid?reactBar()+chatBox():'');
-  } else {
-    var np=W.np;
-    body='<div class="tg-card"><div class="tg-muted">DuoSpark can’t play Netflix or Prime Video. Each of you plays the title on your own account, and DuoSpark counts you both in so you press play together, keeps a shared timer, and gives you reactions and chat.</div>'+
-      '<div class="tg-row wrap"><input id="npTitle" class="tg-input" placeholder="What are you watching?" value="'+esc(np?np.title:'')+'"><button class="btn btn-coral" onclick="DSP.npStart()">'+(np?'Restart countdown':'Start countdown for both')+'</button></div></div>'+
-      (np?'<div class="tg-card np"><div class="tg-eyebrow">Watching</div><h3>'+esc(np.title||'Movie night')+'</h3><div class="np-big" id="npBig"></div><div class="tg-row">'+
-        (np.paused?'<button class="btn btn-coral" onclick="DSP.npResume()">Resume for both</button>':'<button class="btn btn-paper" onclick="DSP.npPause()">Pause for both</button>')+'</div></div>'+reactBar()+chatBox():'');
-  }
-  el.innerHTML='<h1 class="pg-title">Watch Together</h1><div class="pg-sub">Watch with '+P+', wherever you both are.</div>'+tabs+body;
-  if((W.mode==='yt'||W.mode==='sing') && W.vid) mountYT(); else W.player=null;
-  if(W.mode==='np' && W.np) tickNP();
-  paintChat();
-}
-function reactBar(){ return '<div class="react-bar">'+['❤️','😂','😮','😭','🔥','👏'].map(function(e){return '<button onclick="DSP.react(\''+e+'\')">'+e+'</button>';}).join('')+'</div>'; }
-function chatBox(){ return '<div class="tg-card chat"><div class="chat-list" id="chatList"></div><div class="tg-row"><input id="chatIn" class="tg-input" placeholder="Say something…" onkeydown="if(event.key===\'Enter\')DSP.chat()"><button class="btn btn-coral" onclick="DSP.chat()"><i class="ti ti-send"></i></button></div></div>'; }
-DSP.watchMode=function(m){ DSP.watch.mode=m; renderWatch(); };
-DSP.startWatch=function(){
-  var id=ytId(($('ytUrl')||{}).value); if(!id){ toast('That doesn’t look like a YouTube link.'); return; }
-  DSP.watch.vid=id; DSP.watch.invite=null; renderWatch(); DSP.send({t:'w-load',vid:id,mode:DSP.watch.mode});
-};
-DSP.joinWatch=function(){ var W=DSP.watch; if(!W.invite) return; W.vid=W.invite.vid; W.mode=W.invite.mode==='sing'?'sing':'yt'; W.invite=null; renderWatch(); DSP.send({t:'w-sync?'}); };
-function loadYTApi(cb){
-  if(window.YT && window.YT.Player) return cb();
-  (DSP._ytq=DSP._ytq||[]).push(cb);
-  if(DSP._ytLoading) return; DSP._ytLoading=true;
-  var prev=window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady=function(){ if(prev) try{prev();}catch(e){} (DSP._ytq||[]).forEach(function(f){f();}); DSP._ytq=[]; };
-  var s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api'; document.head.appendChild(s);
-}
-function mountYT(){
-  var W=DSP.watch;
-  loadYTApi(function(){
-    if(!$('ytPlayer')) return;
-    W.player=new YT.Player('ytPlayer',{videoId:W.vid,playerVars:{playsinline:1,rel:0,modestbranding:1},events:{
-      onReady:function(){ if(W.pending){ applyState(W.pending); W.pending=null; } },
-      onStateChange:function(e){ if(Date.now()<W.applying) return;
-        if(e.data===1||e.data===2){ DSP.send({t:'w-state',playing:e.data===1,time:W.player.getCurrentTime()}); } },
-      onError:function(e){ toast((e.data===101||e.data===150)?'This video’s owner doesn’t allow it to play inside other apps. Try another link.':'The video could not load.'); }
-    }});
-  });
-}
-function applyState(s){
-  var W=DSP.watch, pl=W.player; if(!pl||!pl.seekTo){ W.pending=s; return; }
-  W.applying=Date.now()+1200;
-  try{ var cur=pl.getCurrentTime?pl.getCurrentTime():0; var t=s.time+(s.playing?Math.max(0,(Date.now()-s.at)/1000):0);
-    if(Math.abs(cur-t)>1.5) pl.seekTo(t,true); if(s.playing) pl.playVideo(); else pl.pauseVideo(); }catch(e){}
-}
-function watchRecv(m){
-  var W=DSP.watch;
-  if(m.t==='w-load'){ if(W.vid){ W.vid=m.vid; if(active('watch')) renderWatch(); toast(esc(m.name)+' changed the video'); }
-    else { W.invite={vid:m.vid,name:m.name,mode:m.mode}; if(active('watch')) renderWatch(); else toast(esc(m.name)+' started a watch party · open Watch Together to join'); } return; }
-  if(m.t==='w-state'){ if(W.vid) applyState(m); return; }
-  if(m.t==='w-sync?'){ if(W.player&&W.player.getCurrentTime){ DSP.send({t:'w-state',playing:W.player.getPlayerState()===1,time:W.player.getCurrentTime()}); } return; }
-  if(m.t==='w-react'){ floatReact(m.e); return; }
-  if(m.t==='w-chat'){ W.chat.push({who:m.name,text:m.text}); paintChat(); if(!active('watch')) toast(esc(m.name)+': '+esc(m.text)); return; }
-  if(m.t==='w-np'){ W.mode='np'; W.np={title:m.title,startAt:Date.now()+3500-(Date.now()-m.at>0&&Date.now()-m.at<3000?Date.now()-m.at:0),elapsed:m.elapsed||0,paused:false}; if(active('watch')) renderWatch(); else toast(esc(m.name)+' started a movie night countdown · open Watch Together'); return; }
-  if(m.t==='w-np-pause'){ if(W.np){ W.np.paused=true; W.np.elapsed=m.elapsed; if(active('watch')) renderWatch(); toast(esc(m.name)+' paused · pause your player too'); } return; }
-}
-DSP.react=function(e){ floatReact(e); DSP.send({t:'w-react',e:e}); };
-function floatReact(e){ var L=$('reactLayer')||document.querySelector('.np'); if(!L) return; var s=document.createElement('span'); s.className='float-e'; s.textContent=e; s.style.left=(10+Math.random()*75)+'%'; L.appendChild(s); setTimeout(function(){s.remove();},2600); }
-DSP.chat=function(){ var i=$('chatIn'); if(!i||!i.value.trim()) return; var t=i.value.trim().slice(0,300); i.value=''; DSP.watch.chat.push({who:'You',text:t}); paintChat(); DSP.send({t:'w-chat',text:t}); };
-function paintChat(){ var l=$('chatList'); if(!l) return; var c=DSP.watch.chat.slice(-40); l.innerHTML=c.length?c.map(function(x){return '<div class="msg'+(x.who==='You'?' me':'')+'"><b>'+esc(x.who)+'</b> '+esc(x.text)+'</div>';}).join(''):'<div class="tg-muted">Messages stay for this session only.</div>'; l.scrollTop=l.scrollHeight; }
-DSP.npStart=function(){ var t=(($('npTitle')||{}).value||'').trim().slice(0,80); DSP.watch.np={title:t,startAt:Date.now()+3500,elapsed:0,paused:false}; renderWatch(); DSP.send({t:'w-np',title:t,elapsed:0}); };
-DSP.npPause=function(){ var np=DSP.watch.np; if(!np) return; np.elapsed=npElapsed(); np.paused=true; renderWatch(); DSP.send({t:'w-np-pause',elapsed:np.elapsed}); };
-DSP.npResume=function(){ var np=DSP.watch.np; if(!np) return; np.paused=false; np.startAt=Date.now()+3500; renderWatch(); DSP.send({t:'w-np',title:np.title,elapsed:np.elapsed}); };
-function npElapsed(){ var np=DSP.watch.np; if(!np) return 0; if(np.paused) return np.elapsed; return np.elapsed+Math.max(0,(Date.now()-np.startAt)/1000); }
-function fmtT(s){ s=Math.floor(s); var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60; return (h?h+':':'')+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0'); }
-function tickNP(){
-  clearInterval(DSP._npT);
-  DSP._npT=setInterval(function(){ var b=$('npBig'), np=DSP.watch.np; if(!b||!np){ clearInterval(DSP._npT); return; }
-    if(np.paused){ b.innerHTML='<span class="tg-muted">Paused at</span> '+fmtT(np.elapsed); return; }
-    var left=(np.startAt-Date.now())/1000;
-    b.innerHTML = left>0 ? '<span class="count">'+Math.ceil(left)+'</span><div class="tg-muted">Press play when it hits 0'+(np.elapsed?' · start from '+fmtT(np.elapsed):'')+'</div>' : (left>-1.2?'<span class="count">▶ Play</span>':fmtT(npElapsed()));
-  },200);
-}
-
+/* Watch Together lives in watch.js */
+DSP.h={me:me,partner:partner,pname:pname,couple:couple,esc:esc,toast:toast,$:$,active:active,partnerHere:partnerHere,rid:rid};
 
 /* ---------------- styles ---------------- */
 var css=`
@@ -1054,6 +1022,8 @@ var css=`
 .tg-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}.tg-tabs button{border:1px solid var(--lm);background:var(--paper);border-radius:20px;padding:9px 14px;font:inherit;font-size:13px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
 .tg-tabs button.on{background:#1F1611;color:#fff;border-color:#1F1611}
 .yt-shell{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000;margin:14px 0}.yt-shell iframe,#ytPlayer{position:absolute;inset:0;width:100%;height:100%}
+@media(max-width:600px){.tg-banner{width:calc(100vw - 24px);box-sizing:border-box;flex-wrap:wrap}.tg-banner>span{flex:1 1 100%}.tg-banner .btn{flex:1;justify-content:center}}
+.tg-warn{border-color:#C8902E;background:#FBF1DC;font-size:14px}.tg-dot{margin-left:auto;background:var(--coral);color:#fff;border-radius:10px;padding:1px 8px;font-size:11px}
 .react-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .np{position:relative;overflow:hidden;text-align:center}.np h3{font-family:'Fraunces',serif;font-weight:400;font-size:24px}
 .np-big{font-family:'Fraunces',serif;font-size:44px;margin:10px 0}.np-big .count{font-size:64px;color:var(--coral)}
@@ -1157,7 +1127,7 @@ var css=`
 .sl-board{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:480px;margin:0 auto 12px}
 .sl-c{position:relative;aspect-ratio:1;border-radius:10px;background:var(--paper);border:1px solid var(--ls);padding:4px;font-size:11px}
 .sl-c:nth-child(odd){background:#F3E7D3}.sl-c.goal{background:var(--corals)}.sl-c .n{color:var(--inkm);font:500 10px 'DM Mono',monospace}
-.sl{position:absolute;right:3px;bottom:3px;font-style:normal;font-size:10px}.sl.up{color:var(--ok)}.sl.dn{color:var(--corald)}
+.sl-c .sl{position:absolute;right:3px;bottom:3px;font-style:normal;font-size:10px}.sl-c .sl.up{color:var(--ok)}.sl-c .sl.dn{color:var(--corald)}
 .tok{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21% 0 0 -30%;border-radius:50%;box-shadow:0 2px 0 rgba(0,0,0,.2),0 0 0 2px #fff;transition:all .3s}.tok.t2{margin-left:-8%}
 .dice-btn .die{font-size:26px;line-height:1}
 @media(max-width:600px){.sea-wrap{grid-template-columns:1fr}.wr-keys{grid-template-columns:repeat(7,1fr)}}
