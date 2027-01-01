@@ -39,6 +39,7 @@ DSP.recv = function(m){
   if(m.t==='c-ping'){ DSP.lastPartnerPing=Date.now(); DSP.send({t:'c-pong',t0:m.t0,t1:Date.now()}); return; }
   if(m.t==='c-pong'){ DSP.lastPartnerPing=Date.now(); clockPong(m); return; }
   if(m.t==='ping'){ var was=partnerHere(); DSP.lastPartnerPing=Date.now(); if(active('ourroom')) paintPresence(); if(!was&&!DSP.testBus) DSP.syncClock(); if(m.ask) DSP.send({t:'ping'}); return; }
+  if(m.t==='cl-refresh'){ if(typeof syncSharedState==='function') syncSharedState(false); return; }
   if(m.t==='starter'){ DSP.starterIdx=m.i; if(active('ourroom')) showStarter(m.i,true); else toast(esc(m.name)+' picked a conversation starter in Our Room'); return; }
   if(m.t==='decor') return decorRecv(m);
   if(m.t && m.t.indexOf('g-')===0) return gameRecv(m);
@@ -99,6 +100,7 @@ function wrapGlobals(){
         $('asc-'+s).classList.add('active');
         document.querySelectorAll('.sb-link').forEach(function(e){e.classList.toggle('active',e.dataset.s===s);});
         if(typeof closeMenu==='function') closeMenu();
+        if(typeof bnav==='function') bnav(s);
         if(DSP.game && DSP.game.stage!=='done' && s!=='play') leaveGame(true);
         if(s!=='watch'&&window.DSWatch) DSWatch.away();
         MY_SCREENS[s](); DSP.init(); if(window.DSCall) DSCall.paint(); DSP.send({t:'ping',ask:1});
@@ -890,7 +892,7 @@ function ringInvite(G){ if(DSP.game!==G||G.stage!=='waiting') return;
 function askJoin(G,n){ if(DSP.game!==G||G.stage!=='joining') return; if(n>8){ G.stage='nolink'; renderGame(); return; }
   DSP.send({t:'g-join',sid:G.sid}); setTimeout(function(){ askJoin(G,n+1); },1800); }
 function gotInvite(inv){ DSP.invite=inv; if(active('play')){ if(!DSP.game) renderPlay(); else if(DSP.game.stage==='done'&&!DSP.game.host) renderGame(); else showInviteBanner(); } else showInviteBanner(); navDot(); }
-function navDot(){ var a=document.querySelector('.sb-link[data-s="play"]'); if(!a) return; var d=a.querySelector('.tg-dot'); if(DSP.invite&&!d){ d=document.createElement('span'); d.className='tg-dot'; d.textContent='Invite'; a.appendChild(d); } else if(!DSP.invite&&d) d.remove(); }
+function navDot(){ if(typeof bnavDot==='function') bnavDot('play',!!DSP.invite); var a=document.querySelector('.sb-link[data-s="play"]'); if(!a) return; var d=a.querySelector('.tg-dot'); if(DSP.invite&&!d){ d=document.createElement('span'); d.className='tg-dot'; d.textContent='Invite'; a.appendChild(d); } else if(!DSP.invite&&d) d.remove(); }
 DSP.move=function(mv,by){
   var G=DSP.game; if(!G||G.stage!=='play') return; var def=GAMES[G.game]; if(by==null||!G.local) by=G.myIdx;
   if(!def.apply(G.S,mv,by)) return;

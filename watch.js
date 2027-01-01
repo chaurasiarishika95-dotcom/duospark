@@ -212,7 +212,7 @@ W.recv=function(m){
 function apply(){if(!W.player||!W.ready||!W.st)return;var t=expected(),pl=W.st.playing&&!anyHold();W.synced={n:now(),t:t,seq:W.seq,soft:true};cmd(function(p){if(Math.abs((p.getCurrentTime()||0)-t)>0.5)p.seekTo(t,true);if(p.getPlaybackRate&&W.st.rate&&p.getPlaybackRate()!==W.st.rate)p.setPlaybackRate(W.st.rate);if(pl)p.playVideo();else p.pauseVideo();});}
 function resume(){if(W.player&&W.ready&&W.st&&!W.isAway&&W.played)apply();}
 function announceInvite(){if(h.active('watch')){if(!W.vid)render();}else toast(W.invite.name+' started a watch party. Open Watch Together to join.');dot();}
-function dot(){var a=document.querySelector('.sb-link[data-s="watch"]');if(!a)return;var d=a.querySelector('.tg-dot');if(W.invite&&!d){d=document.createElement('span');d.className='tg-dot';d.textContent='Live';a.appendChild(d);}else if(!W.invite&&d)d.remove();}
+function dot(){if(typeof bnavDot==='function')bnavDot('watch',!!W.invite);var a=document.querySelector('.sb-link[data-s="watch"]');if(!a)return;var d=a.querySelector('.tg-dot');if(W.invite&&!d){d=document.createElement('span');d.className='tg-dot';d.textContent='Live';a.appendChild(d);}else if(!W.invite&&d)d.remove();}
 /* The saved copy: someone who opens the app later, or whose live link is down */
 W.onShared=function(l){var w=l&&l.watch;if(!w){if(W.invite&&!W.invite.live){W.invite=null;dot();if(h.active('watch')&&!W.vid)render();}return;}
   if(w.by===uid()||now()-w.at>3*36e5)return;
@@ -225,8 +225,7 @@ W.openIdea=function(k){if(IDEAS[k]){W.idea=k;W.mode=IDEAS[k].sing?'sing':'yt';}g
 W.openFromRoom=function(){var k=window.ROOM&&ROOM.dateKey;if(IDEAS[k]&&W.idea!==k)W.openIdea(k);else goScreen('watch');};
 W.dropIdea=function(){W.idea=null;if(W.vid){W.seq++;announce();}render();};
 W.setCat=function(c){W.cat=c;var g=$('wIdeas');if(g)g.innerHTML=ideasHtml();};
-W.saveDate=function(k){if(!h.couple()){toast('Your date deck opens once your partner joins.');return;}
-  persistCoupleLatest(h.me().coupleId,function(c){c.savedDates=c.savedDates||[];if(!c.savedDates.some(function(x){return x.dateKey===k;}))c.savedDates.push({dateKey:k,savedBy:h.me().id,savedAt:new Date().toISOString()});}).then(function(){toast('In your date deck. Swipe right together to schedule it.');var g=$('wIdeas');if(g)g.innerHTML=ideasHtml();}).catch(function(){toast('Could not save that. Please try again.');});};
+W.saveDate=function(k){saveDateForBoth(k).then(function(ok){var g=$('wIdeas');if(ok&&g)g.innerHTML=ideasHtml();});};
 function rows(){var c=h.couple();return (c&&c.watchLog)||[];}
 function rowFor(vid){return rows().filter(function(r){return r.vid===vid;})[0];}
 W.stars=0;
@@ -249,10 +248,10 @@ setInterval(function(){var b=$('npBig'),np=W.np;if(b&&np){if(np.paused)b.innerHT
 function btn(t,fn,ic,coral){return '<button class="btn '+(coral?'btn-coral':'btn-paper')+'" onclick="'+fn+'">'+(ic?'<i class="ti '+ic+'"></i> ':'')+t+'</button>';}
 function ideaCard(){var d=IDEAS[W.idea];if(!d)return '';
   return '<div class="tg-card w-idea" id="ideaCard"><div class="w-ih"><div><div class="tg-eyebrow">Tonight’s idea · '+d.time+'</div><h3>'+esc(d.t)+'</h3></div><button class="w-x" onclick="DSWatch.dropIdea()" aria-label="Remove this idea"><i class="ti ti-x"></i></button></div><p>'+esc(d.how)+'</p><ol>'+d.s.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol>'+(W.vid?'':'<a class="btn btn-coral" href="'+esc(ytSearch(d.q))+'" target="_blank" rel="noopener"><i class="ti ti-brand-youtube"></i> Find a video</a><div class="tg-muted">Copy the link on YouTube, come back here and press Paste.</div>')+'</div>';}
-function ideasHtml(){var u=h.me(),c=h.couple(),saved=(c&&c.savedDates||[]).map(function(x){return x.dateKey;});
+function ideasHtml(){var u=h.me(),c=h.couple(),saved=Object.keys(IDEAS).filter(function(k){return dateInDeck(c,k);});
   var list=Object.keys(IDEAS).filter(function(k){var d=IDEAS[k];return (W.cat==='all'||d.c===W.cat)&&(!u||d.f.indexOf(u.mode)>=0);});
   return '<div class="w-cats">'+CATS.map(function(x){return '<button class="'+(W.cat===x?'on':'')+'" onclick="DSWatch.setCat(\''+x+'\')">'+(x==='all'?'All ideas':x)+'</button>';}).join('')+'</div><div class="w-grid">'+list.map(function(k){var d=IDEAS[k],s=saved.indexOf(k)>=0;
-    return '<article class="w-card"><i class="ti '+d.i+' '+(ART[d.c]||'')+'"></i><div><h4>'+esc(d.t)+'</h4><p>'+esc(d.how)+'</p><div class="w-ca"><button onclick="DSWatch.openIdea(\''+k+'\')">Use tonight</button><button onclick="DSWatch.saveDate(\''+k+'\')" '+(s?'disabled':'')+'>'+(s?'In your deck':'Save for a date')+'</button><span>'+d.time+'</span></div></div></article>';}).join('')+'</div>';}
+    return '<article class="w-card">'+DSPics.svg(k,DATES[k])+'<div><h4>'+esc(d.t)+'</h4><p>'+esc(d.how)+'</p><div class="w-ca"><button onclick="DSWatch.openIdea(\''+k+'\')">Use tonight</button><button onclick="DSWatch.saveDate(\''+k+'\')" '+(s?'disabled':'')+'>'+(s?'In your deck':'Save for a date')+'</button><span>'+d.time+'</span></div></div></article>';}).join('')+'</div>';}
 function logHtml(){var l=rows().slice().reverse(),me=uid(),o=other();if(!l.length)return '';
   function st(r,id){var x=r.r&&r.r[id];return x?'<b>'+x.s+'</b>/5':'–';}
   return '<h3 class="tg-h3">What we’ve watched</h3><div class="w-log">'+l.slice(0,12).map(function(r){var n=[[me,'You'],[o,h.pname()]].filter(function(x){return r.r&&r.r[x[0]]&&r.r[x[0]].n;}).map(function(x){return esc(x[1])+': “'+esc(r.r[x[0]].n)+'”';}).join(' · ');return '<div><div><strong>'+esc(r.title)+'</strong><small>You '+st(r,me)+' · '+P()+' '+st(r,o)+(n?' · '+n:'')+'</small></div><button onclick="DSWatch.again(\''+esc(r.vid)+'\')">Watch again</button></div>';}).join('')+'</div>';}

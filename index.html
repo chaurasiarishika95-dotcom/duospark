@@ -504,6 +504,78 @@ ms{padding:56px 0}@media(max-width:768px){ms{padding:40px 0}}
 @media(max-width:900px){.v-dg4{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory}.v-dg4 .dc{flex:0 0 72%;scroll-snap-align:start}.v-dg4:not(.v-all) .dc:nth-child(n+5){display:block}#v-seeall{display:none}}
 .v-root .faq-list{margin-top:6px}
 </style>
+<style id="v3-phone">
+/* Date pictures */
+.ds-pic{display:block;width:68px;height:68px;border-radius:14px;flex:none}
+.ds-wide{height:150px;border-radius:10px;margin-bottom:16px;display:grid;place-items:center;overflow:hidden}.ds-wide .ds-pic{width:150px;height:150px;border-radius:0}
+/* Date deck cards */
+.deck-grid[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dk{border-radius:16px;padding:15px;display:flex;flex-direction:column;gap:10px;background:#FFFDF8}.dk.forme{border:1.5px solid var(--coral)}
+.dk-top{display:flex;gap:12px;align-items:center;cursor:pointer;background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit;width:100%}
+.dk-top>span{display:flex;flex-direction:column;gap:5px;min-width:0;align-items:flex-start}.dk-top strong{font:500 17px/1.25 'Fraunces',serif}
+.dk-for{font-size:12px;color:#6B5847}.dk-for.p{background:#FAE3DA;color:#9A2F15;border-radius:20px;padding:3px 9px;font-weight:500}
+.dk p{font-size:14px;line-height:1.45;color:var(--inks);margin:0}.dk .dk-tags{margin:0;gap:7px}.dk .dk-tag{background:#F3EAD8;color:var(--inks);font:400 12px 'Geist',sans-serif;padding:4px 10px}
+.dk .dk-acts{margin-top:auto;gap:8px;align-items:stretch}.dk .dk-btn{white-space:nowrap;padding:8px 10px}.dk .dk-btn{min-height:44px;border-radius:22px;font-size:14px;border:1px solid #CDBFA9;background:transparent;color:var(--ink)}
+.dk .dk-btn.lk{flex:1.5;background:#C9431F;border-color:#C9431F;color:#fff;font-weight:500}.dk .dk-btn.lk:hover{background:var(--corald);color:#fff}
+.dk .dk-btn.sw{background:#E3EEDA;border-color:#E3EEDA;color:#33532A;font-weight:500}.dk .dk-btn.wait{flex:1.5;background:#FAE3DA;border-color:#FAE3DA;color:#9A2F15;font-weight:500;cursor:default}
+.dk .dk-st{margin:0;border-radius:10px;font-size:13px;line-height:1.4;padding:8px 10px}.dk .dk-st button{border:0;background:none;padding:4px 0 4px 6px;font:500 13px 'Geist',sans-serif;color:inherit;text-decoration:underline;cursor:pointer}.dk .dk-ai{margin:0}.dk .dk-lock{margin:0}
+/* Discover */
+.dr-find{display:flex;align-items:center;gap:10px;height:46px;border:1px solid #CDBFA9;border-radius:23px;background:#FFFDF8;padding:0 16px;max-width:520px;margin-bottom:14px}.dr-find input{border:0;background:none;outline:none;flex:1;min-width:0;font:400 16px 'Geist',sans-serif;color:var(--ink)}.dr-find:focus-within{border-color:var(--coral)}
+.dr-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.dr{display:grid;grid-template-columns:auto 1fr;gap:10px 13px;align-items:center;background:#FFFDF8;border:1px solid var(--ls);border-radius:16px;padding:15px;cursor:pointer}.dr:hover{border-color:var(--coral)}
+.dr h3{font:500 17px/1.25 'Fraunces',serif;margin:0}.dr h3 button{all:unset;cursor:pointer}.dr h3 button:focus-visible{outline:2px solid var(--coral);outline-offset:3px;border-radius:4px}.dr-m{margin-top:4px;font-size:13px;color:#5E4D3F}.dr-d{grid-column:1/-1;font-size:14px;line-height:1.45;color:var(--inks);align-self:start}
+.dr-s{grid-column:1/-1;min-height:44px;border-radius:22px;border:1px solid #CDBFA9;background:transparent;color:var(--corald);font:500 14px 'Geist',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}.dr-s .ti{font-size:18px}.dr-s:hover{background:var(--corals)}.dr-s.saved{background:#4F6B40;border-color:#4F6B40;color:#fff;cursor:default}
+.dr-none{font-size:15px;color:var(--inks);padding:26px 0}
+.fc-chip{font-family:'Geist',sans-serif}
+/* Sign in */
+.si-art{display:none}#v-signup.art .si-art{display:block;width:100%;height:230px;object-fit:cover;object-position:50% 72%;border-radius:20px;margin-bottom:24px}
+#v-signup.si .su-prog,#v-signup.si .su-ctr{display:none}#v-signup.si .field label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#v-signup.si .field{margin-bottom:10px;position:relative}
+#v-signup.si .field input{height:52px;border-radius:16px;border:1px solid #CDBFA9;background:#FFFDF8;padding:0 16px;font-size:16px}#v-signup.art .btn-google{min-height:52px;border-radius:26px;font-size:16px}#v-signup.art .btn-block{min-height:52px;border-radius:26px;font-size:16px}
+/* Bottom menu (phones only) */
+.bnav,.sb-shade,.v-mrow,.v-mkind,.v-bar,.mob-pair{display:none}
+.room-empty .btn i{display:inline;font-size:inherit;color:inherit;margin:0}#v-signup.si .su-nav{justify-content:flex-start}#v-signup.si .su-back{display:none}
+.room-pet{width:min(320px,80%);border-radius:18px;margin-bottom:16px}
+@media(max-width:768px){
+  .app-main{padding-bottom:96px}
+  .bnav{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#FFFDF8;border-top:1px solid #E0D6C4;padding:5px 6px calc(7px + env(safe-area-inset-bottom))}
+  #v-app:has(.app-main input:focus,.app-main textarea:focus) .bnav{display:none}
+  .bnav button{position:relative;border:0;background:none;font:400 12px 'Geist',sans-serif;color:#5E4D3F;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;min-height:48px;cursor:pointer}.bnav .ti{font-size:23px;line-height:1}.bnav .on{color:var(--corald);font-weight:600}
+  .bnav .dot::after{content:'';position:absolute;top:4px;left:calc(50% + 9px);width:10px;height:10px;border-radius:50%;background:var(--coral);border:2px solid #FFFDF8}
+  #ds-toast{bottom:88px!important;max-width:calc(100vw - 32px);width:max-content}.tg-banner{bottom:84px!important}#ds-demo{bottom:80px!important}
+  .menu-btn{display:none}.mob-pair{display:flex}.mob-pair span{width:32px;height:32px;border-radius:50%;background:var(--corald);color:#fff;display:grid;place-items:center;font:600 13px 'Geist',sans-serif;border:2px solid var(--paper)}.mob-pair span+span{background:#4F6B40;margin-left:-10px}
+  .sidebar{left:auto;right:0;transform:translateX(100%);visibility:hidden;transition:transform .3s,visibility .3s;overflow-y:auto}.sidebar.open{visibility:visible;transform:none}.sb-link{min-height:44px;font-size:15px}.sidebar.open~.sb-shade{display:block;position:fixed;inset:0;z-index:99;background:rgba(31,22,17,.45)}
+  /* Home */
+  .w-ca span{order:-1;width:100%;margin:0!important}
+  #asc-home .pg-title{font-size:27px}#asc-home .stats-row{display:flex;justify-content:space-between;gap:8px;background:var(--paper);border:1px solid #E0D6C4;border-radius:14px;padding:10px 14px;margin:0 0 20px}
+  #asc-home .stat-c{display:flex;align-items:baseline;gap:5px;border:0;background:none;padding:0}#asc-home .stat-c.city{display:none}#asc-home .stat-c .n{font:600 14px 'Geist',sans-serif;color:var(--corald)}#asc-home .stat-c .l{font:400 13px 'Geist',sans-serif;text-transform:none;letter-spacing:0;color:var(--inks);margin:0}
+  .bsec h2{font-size:21px;font-weight:400}#asc-home .bsec .lbl{font:400 13px 'Geist',sans-serif;text-transform:none;letter-spacing:0;color:#6B5847}.bhint{font-size:13px}
+  .deck-grid,.deck-grid[data-n="4"]{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:16px;margin:0 -16px;padding:2px 16px 8px;scrollbar-width:none}.deck-grid::-webkit-scrollbar{display:none}
+  .dk{flex:0 0 min(300px,80vw);scroll-snap-align:start;box-sizing:border-box}
+  .spark-blk{border-radius:18px;padding:16px;margin-top:16px}.spark-blk .lb{font:400 13px 'Geist',sans-serif;text-transform:none;letter-spacing:0;color:#E9B65A}.spark-blk h3{font-size:19px;text-wrap:balance}.spark-blk textarea{min-height:48px;height:48px;border-radius:16px;font-size:16px;padding:12px 15px}.spark-blk textarea:focus{height:96px}
+  /* Discover as a list */
+  .flt{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 4px;padding:0 16px 6px;scrollbar-width:none}.flt::-webkit-scrollbar{display:none}.fc-chip{flex:none;min-height:44px;font:400 14px 'Geist',sans-serif;text-transform:capitalize;letter-spacing:0;padding:0 16px;border-radius:22px;display:flex;align-items:center}
+  .dr-list{display:block}.dr{display:flex;gap:13px;border:0;border-bottom:1px solid #E0D6C4;border-radius:0;background:none;padding:13px 0}.dr .ds-pic{width:64px;height:64px}.dr>div{flex:1;min-width:0}.dr-d,.dr-s span{display:none}.dr-s{flex:none;width:46px;height:46px;min-height:0;border-radius:50%;background:#FFFDF8;padding:0}.dr-s .ti{font-size:21px}
+  /* Website first screen */
+  .v-hero{padding-top:26px;padding-bottom:8px}.v-hero .v-pill,.v-hero .v-trust,.v-hero .v-long,.v-hero .v-acts,.v-art,.v-nl .v-bc{display:none!important}.v-h1{font-size:54px;margin:0 0 16px}.v-short{font-size:17px;line-height:1.5}
+  .v-nl .v-bg{border:0;font-size:15px!important;font-weight:500;padding:12px 0 12px 16px!important}.v-nl .v-bg:hover{background:none;color:var(--corald)}
+  .v-mrow{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:18px;margin:0 -18px;padding:2px 18px 6px;scrollbar-width:none}.v-mrow::-webkit-scrollbar{display:none}
+  .v-mrow button{flex:0 0 232px;scroll-snap-align:start;background:#FFFDF8;border:1px solid #E0D6C4;border-radius:18px;padding:10px 10px 13px;text-align:left;font:inherit;color:inherit;cursor:pointer}.v-mrow img{display:block;width:100%;height:146px;object-fit:cover;border-radius:11px}.v-mrow b{display:block;font:500 17px/1.25 'Fraunces',serif;margin:11px 3px 3px}.v-mrow span{margin:0 3px;font-size:13px;color:#5E4D3F}
+  .v-mkind{display:block}.v-mkind h2{font:400 21px 'Fraunces',serif;margin:0 0 10px}.v-mkind ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:7px 16px;font-size:15px;color:var(--inks)}
+  .v-bar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:20;background:#FFFDF8;border-top:1px solid #E0D6C4;padding:12px 20px calc(12px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:#5E4D3F}.v-bar button{display:block;width:100%;height:52px;border:0;border-radius:26px;background:#C9431F;color:#fff;font:500 17px 'Geist',sans-serif;margin-bottom:7px;cursor:pointer}
+  .v-root footer{padding-bottom:120px}
+  /* Sign in and questions */
+  .su-nav{padding:12px 18px}.su-body{align-items:flex-start;padding:24px 20px 40px}.field input,.field select,.field textarea{font-size:16px}
+  #v-signup.art .su-nav{position:absolute;z-index:3;top:0;left:0;right:0;border:0}#v-signup.art .su-nav .logo{background:rgba(250,246,236,.94);border-radius:22px;padding:7px 14px 7px 8px}#v-signup.art .su-prog,#v-signup.art .su-ctr,#v-signup.art .su-back{display:none}
+  #v-signup.art .su-body{padding-top:0}#v-signup.art .si-art{width:100vw;max-width:none;height:min(280px,36vh);margin:0 -20px 24px;border-radius:0}
+}
+@media(min-width:769px){.v-short{display:none}
+  .v-art{height:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:center;max-width:560px;justify-self:end;padding:8px 6px}
+  .v-pet{background:#FFFDF8;border:1px solid #E0D6C4;border-radius:20px;padding:11px 11px 14px;text-align:left;font:inherit;color:inherit;cursor:pointer;box-shadow:0 14px 30px -18px rgba(42,31,24,.35);transition:transform .25s}.v-pet:hover{transform:translateY(-5px)}.v-pet:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
+  .v-pet img{display:block;width:100%;height:auto;aspect-ratio:170/118;object-fit:cover;border-radius:12px}.v-pet b{display:block;font:500 18px/1.25 'Fraunces',serif;margin:12px 4px 3px}.v-pet span{margin:0 4px;font-size:13.5px;color:#5E4D3F}
+  .v-a1{grid-area:1/1}.v-a3{grid-area:2/1}.v-a2{grid-area:1/2/3/2}
+}
+@media(min-width:769px) and (max-width:900px){.v-art{justify-self:start}}
+</style>
 </head>
 <body>
 
@@ -519,14 +591,21 @@ ms{padding:56px 0}@media(max-width:768px){ms{padding:40px 0}}
   <div>
     <span class="v-pill">A new kind of date-night ritual</span>
     <h1 class="v-h1 v-sf">Date night,<br/><span class="v-it" style="color:var(--coral)">sorted.</span></h1>
-    <p class="v-sub">Pinterest gives you ideas. Calendars give you reminders. DuoSpark plans, preps and runs your date nights with you, together or apart, so good intentions become real memories.</p>
-    <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap"><a class="v-btn v-bc" onclick="startSignup()">Start your first date <i class="ti ti-arrow-right"></i></a><a class="v-btn v-bg" onclick="sc('how')">See how it works</a></div>
+    <p class="v-sub v-short">DuoSpark plans, preps and runs your date nights, together or apart.</p>
+    <p class="v-sub v-long">Pinterest gives you ideas. Calendars give you reminders. DuoSpark plans, preps and runs your date nights with you, together or apart, so good intentions become real memories.</p>
+    <div class="v-acts" style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap"><a class="v-btn v-bc" onclick="startSignup()">Start your first date <i class="ti ti-arrow-right"></i></a><a class="v-btn v-bg" onclick="sc('how')">See how it works</a></div>
     <div class="v-trust"><div><b>4</b><span>Relationship modes</span></div><div><b>7</b><span>Days of workflow</span></div><div><b>100</b><span>Founding couples</span></div></div>
   </div>
-  <div class="v-art" aria-hidden="true">
-    <div class="v-pc v-p1" onclick="openMktModal('thai-curry')"><div class="v-a" style="background:#FBE3D3"><svg viewBox="0 0 210 140"><g style="animation:stm 2.6s ease-in infinite"><path d="M80 56c-6-8 6-12 0-20" fill="none" stroke="#C8902E" stroke-width="3" stroke-linecap="round"/></g><g style="animation:stm 2.6s ease-in infinite .9s"><path d="M105 52c-6-8 6-12 0-20" fill="none" stroke="#C8902E" stroke-width="3" stroke-linecap="round"/></g><g style="animation:stm 2.6s ease-in infinite 1.7s"><path d="M130 56c-6-8 6-12 0-20" fill="none" stroke="#C8902E" stroke-width="3" stroke-linecap="round"/></g><ellipse cx="105" cy="80" rx="62" ry="13" fill="#F2B84B"/><circle cx="86" cy="78" r="5" fill="#6B8E5A"/><circle cx="118" cy="76" r="4" fill="#D9512C"/><path d="M43 80h124c0 30-26 44-62 44S43 110 43 80z" fill="#D9512C"/><path d="M60 96c25 8 65 8 90 0" stroke="#B23A1D" stroke-width="3" fill="none"/><path d="M150 48l26-20M156 54l26-20" stroke="#4A3B2E" stroke-width="4" stroke-linecap="round"/></svg></div><div class="v-t">Synced Thai curry night</div><div class="v-m">45 min · ~₹400</div><div class="v-stp" style="transform:rotate(12deg)">SAT<br/>9PM</div></div>
-    <div class="v-pc v-p2" onclick="openMktModal('pottery')"><div class="v-a" style="background:#E7EEDF"><svg viewBox="0 0 210 140"><rect x="40" y="110" width="130" height="14" rx="7" fill="#4A3B2E"/><g style="transform-origin:105px 106px;animation:spn 3s linear infinite"><ellipse cx="105" cy="106" rx="58" ry="9" fill="#7A6856"/><rect x="100" y="101" width="10" height="4" fill="#FAF6EC"/></g><path d="M78 104c-4-22 8-30 10-44h34c2 14 14 22 10 44z" fill="#C4555F"/><ellipse cx="105" cy="60" rx="17" ry="5" fill="#B23A1D"/><g style="transform-origin:42px 46px;animation:beat 1.6s ease-in-out infinite"><path d="M42 54c-12-8-14-16-8-20 4-3 8 0 8 3 0-3 4-6 8-3 6 4 4 12-8 20z" fill="#D9512C"/></g><g style="transform-origin:170px 40px;animation:beat 1.6s ease-in-out infinite .8s"><path d="M170 48c-10-7-12-14-7-17 3-2 7 0 7 3 0-3 4-5 7-3 5 3 3 10-7 17z" fill="#D9512C"/></g><path d="M54 46c30-24 72-24 102-8" stroke="#D9512C" stroke-width="2" stroke-dasharray="4 6" fill="none"/></svg></div><div class="v-t">Long-distance pottery</div><div class="v-m">60 min · ~₹600</div></div>
-    <div class="v-pc v-p3" onclick="openMktModal('36questions')"><div class="v-a" style="background:#F4E6D8"><svg viewBox="0 0 210 140"><g style="animation:bob 3s ease-in-out infinite"><rect x="24" y="24" width="104" height="38" rx="14" fill="#fff" stroke="#E6DCC8"/><path d="M40 62l-6 12 16-12z" fill="#fff"/><rect x="38" y="36" width="62" height="5" rx="2.5" fill="#D9512C"/><rect x="38" y="47" width="42" height="5" rx="2.5" fill="#E6DCC8"/></g><g style="animation:bob 3s ease-in-out infinite 1.2s"><rect x="80" y="76" width="106" height="38" rx="14" fill="#D9512C"/><path d="M168 114l8 12-18-12z" fill="#D9512C"/><rect x="94" y="88" width="64" height="5" rx="2.5" fill="#FAF6EC"/><rect x="94" y="99" width="40" height="5" rx="2.5" fill="#F5C4B3"/></g><g style="transform-origin:160px 38px;animation:beat 1.4s ease-in-out infinite"><path d="M160 48c-12-8-14-16-8-20 4-3 8 0 8 3 0-3 4-6 8-3 6 4 4 12-8 20z" fill="#C4555F"/></g><text x="36" y="110" style="font:500 22px Georgia,serif" fill="#B23A1D">36</text></svg></div><div class="v-t">36 questions, deeper</div><div class="v-m">30 min · free</div><div class="v-stp" style="transform:rotate(12deg)">SUN<br/>AM</div></div>
+  <div class="v-mrow">
+    <button onclick="openMktModal('thai-curry')"><img src="/pets-curry.webp" width="640" height="444" alt="Two cats with bowls of curry in two kitchens"><b>Same curry, two kitchens</b><span>45 min · ~₹400</span></button>
+    <button onclick="openMktModal('ldr-stargazing')"><img src="/pets-sky.webp" width="640" height="444" alt="Two cats under the night sky"><b>Same sky, two cities</b><span>45 min · Free</span></button>
+    <button onclick="openMktModal('pottery')"><img src="/pets-pottery.webp" width="640" height="444" alt="Two bunnies and a clay pot"><b>Long-distance pottery</b><span>60 min · ~₹600</span></button>
+  </div>
+  <div class="v-mkind"><h2>Made for every kind of couple</h2><ul><li>Newly dating</li><li>Long-distance</li><li>Engaged but apart</li><li>Living together</li></ul></div>
+  <div class="v-art">
+    <button class="v-pet v-a1" onclick="openMktModal('thai-curry')"><img src="/pets-curry.webp" width="640" height="444" alt="Two cats with bowls of curry in two kitchens"><b>Same curry, two kitchens</b><span>45 min · ~₹400</span></button>
+    <button class="v-pet v-a2" onclick="openMktModal('ldr-stargazing')"><img src="/pets-sky.webp" width="640" height="444" alt="Two cats under the night sky"><b>Same sky, two cities</b><span>45 min · Free</span></button>
+    <button class="v-pet v-a3" onclick="openMktModal('pottery')"><img src="/pets-pottery.webp" width="640" height="444" alt="Two bunnies and a clay pot"><b>Long-distance pottery</b><span>60 min · ~₹600</span></button>
   </div>
 </div>
 
@@ -604,6 +683,7 @@ ms{padding:56px 0}@media(max-width:768px){ms{padding:40px 0}}
   <div class="v-fb"><span>© 2026 DuoSpark by Wonderflow · Built in India</span><span>Date night, sorted.</span></div>
 </div></footer>
 
+<div class="v-bar"><button onclick="startSignup()">Start your first date</button>Free to start. Takes about 90 seconds.</div>
 </div>
 </div><!-- end marketing -->
 
@@ -624,7 +704,7 @@ ms{padding:56px 0}@media(max-width:768px){ms{padding:40px 0}}
 <div class="view" id="v-app">
   <div class="mob-hdr">
     <div style="display:flex;align-items:center;gap:7px;font-family:Fraunces,serif;font-size:17px;font-weight:500"><div class="sb-mk"><i class="ti ti-flame"></i></div>DuoSpark</div>
-    <button class="menu-btn" onclick="toggleMenu()"><i class="ti ti-menu-2"></i></button>
+    <div class="mob-pair" id="mob-pair"></div><button class="menu-btn" onclick="toggleMenu()" aria-label="Menu"><i class="ti ti-menu-2"></i></button>
   </div>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
@@ -639,7 +719,7 @@ ms{padding:56px 0}@media(max-width:768px){ms{padding:40px 0}}
         <a class="sb-link" data-s="profile" onclick="goScreen('profile')"> <i class="ti ti-user"></i>         Profile</a>
       </nav>
       <div class="sb-foot"><div class="sb-user" id="sb-user"></div></div>
-    </aside>
+    </aside><div class="sb-shade" onclick="closeMenu()"></div>
     <main class="app-main">
       <div class="ascreen" id="asc-home"></div>
       <div class="ascreen" id="asc-discover"></div>
@@ -652,6 +732,13 @@ ms{padding:56px 0}@media(max-width:768px){ms{padding:40px 0}}
       <div class="ascreen" id="asc-memdetail"></div>
     </main>
   </div>
+  <nav class="bnav" id="bnav" aria-label="Main">
+    <button data-b="home" onclick="goScreen('home')"><i class="ti ti-home" aria-hidden="true"></i>Home</button>
+    <button data-b="discover" onclick="goScreen('discover')"><i class="ti ti-compass" aria-hidden="true"></i>Discover</button>
+    <button data-b="play" onclick="goScreen('play')"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i>Play</button>
+    <button data-b="watch" onclick="goScreen('watch')"><i class="ti ti-device-tv" aria-hidden="true"></i>Watch</button>
+    <button data-b="more" onclick="toggleMenu()"><i class="ti ti-menu-2" aria-hidden="true"></i>More</button>
+  </nav>
 </div>
 
 <!-- DATE DETAIL MODAL (marketing) -->
@@ -659,6 +746,7 @@ ms{padding:56px 0}@media(max-width:768px){ms{padding:40px 0}}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="/date-pics.js"></script>
 <script>
 // ============================================================
 // DATA LIBRARY
@@ -680,7 +768,7 @@ var DATES = {
 
   /* ═══ LONG-DISTANCE ═══ */
   'thai-curry':{
-    title:'Synced Thai curry night', mode:'long-distance', icon:'ti-bowl', artClass:'coral',
+    title:'Same curry, two kitchens', mode:'long-distance', icon:'ti-bowl', artClass:'coral',
     desc:'Both cook the same dish at the same time. Synced steps, shared playlist, video call for the laughs.',
     time:'45 min', cost:'~₹400 each', vibe:'Cozy · Cooking', tags:['Cooking','Cozy','LDR'],
     suitableFor:['long-distance','engaged','living-together'],
@@ -736,7 +824,7 @@ var DATES = {
   },
 
   'ldr-stargazing':{
-    title:'LDR stargazing night', mode:'long-distance', icon:'ti-moon-stars', artClass:'rose',
+    title:'Same sky, two cities', mode:'long-distance', icon:'ti-moon-stars', artClass:'rose',
     desc:"Both go outside at the same time, look up, and talk about what you see.",
     time:'45 min', cost:'Free', vibe:'Romantic · Slow', tags:['Outdoors','Romantic','Free'],
     suitableFor:['long-distance','engaged'],
@@ -2272,12 +2360,14 @@ var DATES = {
 var DATE_KEY_ALIASES={
   '36-questions':'36questions','50-questions':'pre-wedding-questions','aarey-cycling':'aarey','bandra-cafe-hop':'cafe-hop','focaccia-art':'focaccia-date','holi-colours':'holi-colors','honeymoon-vision':'wedding-vision','incense':'incense-sticks','mother-tongue-lesson':'mother-tongue','movie-marathon':'movie-night','pottery-clay':'pottery','vision-board':'vision-board-craft'
 };
+// New names for two dates, used while the Excel file still has the old ones
+var NEW_TITLES={'Synced Thai curry night':'Same curry, two kitchens','LDR stargazing night':'Same sky, two cities'};
 function csvList(v){return String(v==null?'':v).split(',').map(function(x){return x.trim();}).filter(Boolean);}
 function excelDateToApp(row){
   var key=String(row['Key']||'').trim(); if(!key)return null; var target=DATE_KEY_ALIASES[key]||key; var d=DATES[target]||{};
   var suitable=csvList(row['Suitable For (all modes)']||row['Primary Mode']||d.suitableFor);
   var city=String(row['City']||'any').trim().toLowerCase();
-  d.title=String(row['Title']||d.title||key); d.mode=String(row['Primary Mode']||d.mode||'living-together').trim();
+  d.title=String(row['Title']||d.title||key); d.title=NEW_TITLES[d.title]||d.title; d.mode=String(row['Primary Mode']||d.mode||'living-together').trim();
   d.suitableFor=suitable.length?suitable:d.suitableFor||['living-together']; d.setting=String(row['Setting']||d.setting||'at-home').trim();
   d.budgetBracket=String(row['Budget Bracket']||d.budgetBracket||'mid').trim().toLowerCase(); d.energy=String(row['Energy Level']||d.energy||'medium').trim().toLowerCase();
   d.dayFit=String(row['Day Fit']||d.dayFit||'either').trim().toLowerCase(); d.weather=String(row['Weather']||d.weather||'either').trim().toLowerCase();
@@ -2658,7 +2748,7 @@ function buildMarketing(){
   g.innerHTML='';
   order.forEach(function(k){
     var d=DATES[k];var c=document.createElement('div');c.className='dc';
-    c.innerHTML='<div class="da '+d.artClass+'"><i class="ti '+d.icon+'"></i></div><span class="dm">'+prettyMode(d.mode)+'</span><div class="dt">'+he(d.title)+'</div><div class="dd">'+he(d.desc)+'</div><div class="dmet"><span>'+d.time.toUpperCase()+'</span><span>'+d.cost.toUpperCase()+'</span></div>';
+    c.innerHTML=DSPics.wide(k,d)+'<span class="dm">'+prettyMode(d.mode)+'</span><div class="dt">'+he(d.title)+'</div><div class="dd">'+he(d.desc)+'</div><div class="dmet"><span>'+d.time.toUpperCase()+'</span><span>'+d.cost.toUpperCase()+'</span></div>';
     c.onclick=function(){openMktModal(k);};g.appendChild(c);
   });
   document.querySelectorAll('.pc').forEach(function(p){p.onclick=function(){openMktModal(p.dataset.date);};});
@@ -2717,6 +2807,7 @@ function renderStep(){
   fill.style.width=Math.round(((ONB.step+1)/ONB.total)*100)+'%';
   ctr.textContent='Step '+(ONB.step+1)+' of '+ONB.total;
   back.style.visibility=ONB.step>0?'visible':'hidden';
+  var vs=document.getElementById('v-signup').classList;vs.toggle('si',ONB.mode==='signin');vs.toggle('art',ONB.mode==='signin'||(ONB.step===0&&!ONB.isPartner));
   if(ONB.mode==='signin'){renderSignIn();return;}
   var steps=[r0,r1,r2,r3,r4,r5,r6,r7,r8,r9,r10,r11,r12,r13,r14,r15];
   steps[ONB.step]();
@@ -2732,7 +2823,7 @@ function r0(){
   if(ONB.isPartner){
     card('<div class="eyebrow">You\'ve been invited</div><h2>Your partner is waiting for you.</h2><p class="lede">Set up your profile so DuoSpark can personalize date nights for both of you.</p><div class="info-box"><i class="ti ti-link"></i> Couple code: <strong>'+ONB.invCode+'</strong></div><button class="btn btn-coral btn-block" onclick="onbNext()">Let\'s start <i class="ti ti-arrow-right"></i></button>');
   } else {
-    card('<div class="eyebrow">Welcome</div><h2>Let\'s set up your couple.</h2><p class="lede">A few quick questions about you, your partner, and what you both love.</p>'+
+    card('<img class="si-art" src="/pets-sofa.webp" width="1100" height="790" alt="Two cats on the sofa in their room"><h2>Let\'s set up your couple.</h2><p class="lede">A few quick questions about you, your partner, and what you both love.</p>'+
       '<button class="btn-google" onclick="signInWithGoogle()"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>Continue with Google</button>'+
       '<div class="or-divider">or</div>'+
       '<div style="background:var(--cream);border-radius:5px;padding:16px;margin-bottom:22px"><p style="font-size:11px;color:var(--inkm);margin-bottom:6px;font-family:DM Mono,monospace;text-transform:uppercase;letter-spacing:.1em">What\'s coming</p><p style="font-size:13px;line-height:1.55">Basic info → Your relationship → How you both love → Practical bits → Invite your partner</p></div>'+
@@ -2959,12 +3050,12 @@ function r15(){
 function enterApp(){showView('app');renderApp();}
 
 function renderSignIn(){
-  card('<div class="eyebrow">Welcome back</div><h2>Sign in to DuoSpark.</h2>'+
+  card('<img class="si-art" src="/pets-sofa.webp" width="1100" height="790" alt="Two cats on the sofa in their room"><h2>Your next date is waiting.</h2><p class="lede sm">Sign in, or create your couple’s space.</p>'+
     '<button class="btn-google" onclick="signInWithGoogle()"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>Continue with Google</button>'+
-    '<div class="or-divider">or</div>'+
-    '<div class="field"><label>Email</label><input type="email" id="si-email" placeholder="riya@example.com" autocomplete="email" autofocus/></div>'+
-    '<div class="field"><label>Password</label><input type="password" id="si-password" placeholder="Your password" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')doSignIn()"/></div>'+
-    '<button class="btn btn-coral btn-block" onclick="doSignIn()">Sign in <i class="ti ti-arrow-right"></i></button><p class="skip-ln">No account? <a onclick="startSignup()">Create one</a></p><p class="skip-ln">Existing beta account? <a onclick="upgradeLegacyAccount()">Set up secure sign-in</a></p>');
+    '<div class="or-divider">or use email</div>'+
+    '<div class="field"><label>Email</label><input type="email" id="si-email" aria-label="Email" placeholder="Email" autocomplete="email"/></div>'+
+    '<div class="field"><label>Password</label><input type="password" id="si-password" aria-label="Password" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')doSignIn()"/></div>'+
+    '<button class="btn btn-coral btn-block" onclick="doSignIn()">Sign in <i class="ti ti-arrow-right"></i></button><p class="skip-ln" style="font-size:15px">New here? <a onclick="startSignup()">Create an account</a></p><p class="skip-ln">Existing beta account? <a onclick="upgradeLegacyAccount()">Set up secure sign-in</a></p>');
 }
 async function signInWithGoogle(){
   try{
@@ -3099,19 +3190,23 @@ function renderApp(){
   var p=partnerOf(u);
   document.getElementById('sb-pair').innerHTML=p?'<div class="sb-pnames">'+he(u.name)+' & '+he(p.name)+'</div><div class="sb-pmeta">'+prettyMode(u.mode)+' · '+he(u.city)+(u.mode!=='living-together'?' ↔ '+he(p.city):'')+'</div>':'<div class="sb-pnames">'+he(u.name)+'</div><div class="sb-pmeta">Waiting for '+he(u.partnerName)+'</div>';
   document.getElementById('sb-user').innerHTML='<div class="sb-av">'+u.name[0].toUpperCase()+'</div><div style="flex:1;min-width:0"><div class="sb-uname">'+he(u.name)+'</div></div><button class="sb-logout" onclick="signOut()" title="Sign out"><i class="ti ti-logout"></i></button>';
+  document.getElementById('mob-pair').innerHTML='<span>'+he(u.name[0].toUpperCase())+'</span>'+(p&&p.name?'<span>'+he(p.name[0].toUpperCase())+'</span>':'');
   goScreen('home');
   startSharedPolling();
 }
 
 async function signOut(){if(!confirm('Sign out?'))return;stopVideo(true);liveStop();if(window.DSP)DSP.reset();try{await DS_SUPABASE.auth.signOut();}catch(e){}stopSharedPolling();SESSION.currentUserId=null;resetData();pendingOnboardingClear();showView('marketing');buildMarketing();}
 function toggleMenu(){document.getElementById('sidebar').classList.toggle('open');}
+// Bottom menu on phones: highlight the open screen, and show a dot when something is waiting there
+function bnav(s){document.querySelectorAll('#bnav button').forEach(function(b){var on=b.dataset.b===s||(b.dataset.b==='more'&&['home','discover','play','watch','detail'].indexOf(s)<0);b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
+function bnavDot(s,on){var b=document.querySelector('#bnav [data-b="'+s+'"]');if(b)b.classList.toggle('dot',!!on);}
 function closeMenu(){document.getElementById('sidebar').classList.remove('open');}
 
 function goScreen(s){
   document.querySelectorAll('.ascreen').forEach(function(e){e.classList.remove('active');});
   document.getElementById('asc-'+s).classList.add('active');
   document.querySelectorAll('.sb-link').forEach(function(e){e.classList.toggle('active',e.dataset.s===s);});
-  closeMenu();
+  closeMenu();bnav(s);
   if(s==='home')renderHome();else if(s==='discover')renderDiscover();else if(s==='room')renderRoom();else if(s==='memory')renderMemoryWall();else if(s==='letters')renderLetters();else if(s==='profile')renderProfile();
 }
 
@@ -3155,7 +3250,7 @@ function generateDeck(u, opts) {
   cands.sort(function(a,b){return b.score-a.score;});
   if(opts&&opts.candidates)return cands.filter(function(c){return c.score>-40;}).slice(0,12);
   var picks=[],usedTags=new Set();
-  (couple&&couple.savedDates||[]).forEach(function(x){var d=DATES[x.dateKey];if(d&&!(couple.completedDates||[]).some(function(m){return m.dateKey===x.dateKey;}))picks.push(Object.assign({key:x.dateKey,score:999},d));});
+  (!(opts&&opts.weekly)&&couple&&couple.savedDates||[]).forEach(function(x){var d=DATES[x.dateKey];if(d&&!(couple.completedDates||[]).some(function(m){return m.dateKey===x.dateKey;}))picks.push(Object.assign({key:x.dateKey,score:999},d));});
   picks=picks.slice(0,3);picks.forEach(function(x){usedTags.add((x.tags||[])[0]||'misc');});
   for(var i=0;i<cands.length&&picks.length<3;i++){var c=cands[i],tag=(c.tags||[])[0]||'misc';if(usedTags.has(tag)&&picks.length>0&&cands.length>5)continue;if(!picks.some(function(x){return x.key===c.key;})){picks.push(c);usedTags.add(tag);}}
   for(var j=0;j<cands.length&&picks.length<3;j++)if(!picks.some(function(x){return x.key===cands[j].key;}))picks.push(cands[j]);
@@ -3254,13 +3349,17 @@ function renderHome(){
   var dayNumber=Math.floor(Date.now()/86400000),dayIdx=dayNumber%DAILY_SPARKS.length,sparkQ=DAILY_SPARKS[dayIdx],sparkDay=currentSparkKey();
   var myAns=couple&&(couple.sparkAnswers||[]).find(function(a){return a.userId===u.id&&(a.dayKey===sparkDay||(a.qIdx===dayIdx&&a.createdAt&&a.createdAt.slice(0,10)===sparkDay));});
   var pAns=couple&&(couple.sparkAnswers||[]).find(function(a){return a.userId===u.partnerId&&(a.dayKey===sparkDay||(a.qIdx===dayIdx&&a.createdAt&&a.createdAt.slice(0,10)===sparkDay));});
-  var deck=aiDeckFor(u)||generateDeck(u);
+  var deck=homeDeck(u);
   setTimeout(function(){maybeRefreshAiDeck(u);},0);
   var banner='';
   if(!couple){var link=DUOSPARK_APP_URL+'?invite='+u.inviteCode;var wm=encodeURIComponent('Hey '+u.partnerName+', join me on DuoSpark: '+link);banner='<div class="inv-banner"><h3><i class="ti ti-clock-hour-3" style="color:var(--coral)"></i> Waiting for '+he(u.partnerName)+'</h3><p style="font-size:13px;color:var(--inks)">Send them this link — takes 90 seconds:</p><div class="inv-lr"><input type="text" id="hl" value="'+link+'" readonly/><button class="copy-btn" onclick="cpHL()">Copy</button></div><a class="wa-btn" href="https://wa.me/?text='+wm+'" target="_blank"><i class="ti ti-brand-whatsapp"></i> Send via WhatsApp</a> <button class="copy-btn" onclick="newInvite()" style="margin-left:6px"><i class="ti ti-refresh"></i> Get a new link</button>'+inviteExpiryNote(u)+'</div>';}
   var sparkHtml='';
-  if(couple){if(!myAns){sparkHtml='<div class="spark-blk"><div class="lb">Daily spark</div><h3>'+he(sparkQ)+'</h3><textarea id="sp-txt" placeholder="Type your answer privately. Reveals when '+he(p?p.name:'partner')+' answers..."></textarea><div class="srow"><span class="sst"><i class="ti ti-lock"></i> Private until you both answer</span><button class="btn btn-coral" onclick="sendSpark('+dayIdx+')">Send <i class="ti ti-send"></i></button></div></div>';}else{sparkHtml='<div class="spark-blk"><div class="lb">Daily spark</div><h3>'+he(sparkQ)+'</h3><div class="srow"><span class="sst">'+(pAns?'<i class="ti ti-check" style="color:var(--gold)"></i> Both answered.':'<i class="ti ti-clock"></i> Waiting for '+he(p?p.name:'partner')+'...')+'</span></div><div class="sans"><span class="auth">You wrote</span><em>'+he(myAns.text)+'</em></div>'+(pAns?'<div class="sans"><span class="auth">'+he(p?p.name:'Partner')+' wrote</span><em>'+he(pAns.text)+'</em></div>':'')+'</div>';}}
-  document.getElementById('asc-home').innerHTML='<h1 class="pg-title">'+greet(u.name)+'</h1><div class="pg-sub">'+todayStr()+' · '+prettyMode(u.mode)+(p?' with '+he(p.name):'')+'</div>'+banner+'<div class="stats-row"><div class="stat-c"><div class="n">'+done+'</div><div class="l">Dates done</div></div><div class="stat-c"><div class="n">'+upcoming+'</div><div class="l">Upcoming</div></div><div class="stat-c"><div class="n">'+letters+'</div><div class="l">Letters</div></div>'+(p&&u.mode!=='living-together'?'<div class="stat-c"><div class="n">'+u.city.slice(0,3).toUpperCase()+'↔'+p.city.slice(0,3).toUpperCase()+'</div><div class="l">Cities</div></div>':'<div class="stat-c"><div class="n">'+he(u.city)+'</div><div class="l">City</div></div>')+'</div><div class="bsec"><h2>Your Date Deck</h2><span class="lbl">'+(couple?'this week':'preview')+'</span></div><div class="bhint">'+(couple?getDeckHint(u,p):(aiDeckFor(u)||AI_DECK_BUSY?getDeckHint(u,p)+' · Preview until '+he(u.partnerName)+' joins.':'Preview — real decks arrive every Sunday once '+he(u.partnerName)+' joins.'))+'</div><div class="deck-grid">'+deck.map(function(d){return renderDeckCard(d,u,couple);}).join('')+'</div>'+sparkHtml;
+  if(couple){if(!myAns){sparkHtml='<div class="spark-blk"><div class="lb">Daily spark</div><h3>'+he(sparkQ)+'</h3><textarea id="sp-txt" placeholder="Answer privately"></textarea><div class="srow"><span class="sst"><i class="ti ti-lock"></i> Shown once you’ve both answered</span><button class="btn btn-coral" onclick="sendSpark('+dayIdx+')">Send <i class="ti ti-send"></i></button></div></div>';}else{sparkHtml='<div class="spark-blk"><div class="lb">Daily spark</div><h3>'+he(sparkQ)+'</h3><div class="srow"><span class="sst">'+(pAns?'<i class="ti ti-check" style="color:var(--gold)"></i> Both answered.':'<i class="ti ti-clock"></i> Waiting for '+he(p?p.name:'partner')+'...')+'</span></div><div class="sans"><span class="auth">You wrote</span><em>'+he(myAns.text)+'</em></div>'+(pAns?'<div class="sans"><span class="auth">'+he(p?p.name:'Partner')+' wrote</span><em>'+he(pAns.text)+'</em></div>':'')+'</div>';}}
+  // Keep the place in the deck and any half-written answer when the screen refreshes
+  var hs=document.getElementById('asc-home'),og=hs.querySelector('.deck-grid'),ox=og?og.scrollLeft:0,ot=document.getElementById('sp-txt'),oq=hs.querySelector('.spark-blk h3'),keep=ot&&oq&&oq.textContent===sparkQ?{v:ot.value,f:document.activeElement===ot,a:ot.selectionStart}:null;
+  hs.innerHTML='<h1 class="pg-title">'+greet(u.name)+'</h1><div class="pg-sub">'+todayStr()+' · '+prettyMode(u.mode)+(p?' with '+he(p.name):'')+'</div>'+banner+'<div class="stats-row"><div class="stat-c"><div class="n">'+done+'</div><div class="l">dates done</div></div><div class="stat-c"><div class="n">'+upcoming+'</div><div class="l">coming up</div></div><div class="stat-c"><div class="n">'+letters+'</div><div class="l">letters</div></div>'+(p&&u.mode!=='living-together'?'<div class="stat-c city"><div class="n">'+u.city.slice(0,3).toUpperCase()+'↔'+p.city.slice(0,3).toUpperCase()+'</div><div class="l">Cities</div></div>':'<div class="stat-c city"><div class="n">'+he(u.city)+'</div><div class="l">City</div></div>')+'</div><div class="bsec"><h2>Your Date Deck</h2><span class="lbl">'+(couple?deck.length+' this week':'preview')+'</span></div><div class="bhint">'+(couple?getDeckHint(u,p):(aiDeckFor(u)||AI_DECK_BUSY?getDeckHint(u,p)+' · Preview until '+he(u.partnerName)+' joins.':'Preview — real decks arrive every Sunday once '+he(u.partnerName)+' joins.'))+'</div><div class="deck-grid" data-n="'+deck.length+'">'+deck.map(function(d){return renderDeckCard(d,u,couple);}).join('')+'</div>'+sparkHtml;
+  if(ox)hs.querySelector('.deck-grid').scrollLeft=ox;
+  var nt=document.getElementById('sp-txt');if(keep&&nt&&keep.v){nt.value=keep.v;if(keep.f){nt.focus({preventScroll:true});try{nt.setSelectionRange(keep.a,keep.a);}catch(e){}}}
 }
 function getDeckHint(u,p){var ad=aiDeckFor(u)&&(coupleOf(u)?coupleOf(u).aiDeck:AI_SOLO_DECK[u.id]);if(ad&&ad.intro)return he(ad.intro)+' <span class="ai-badge">✨ Picked by Gemini</span>';if(AI_DECK_BUSY)return'<span class="ai-badge">✨ Gemini is planning your dates…</span>';var i=u.sparkProfile.interests||[];var pi=p?(p.sparkProfile.interests||[]):[];var sh=i.filter(function(x){return pi.indexOf(x)>=0;});if(sh.length)return'3 picks based on you both. Both love '+he(sh[0].toLowerCase())+'.';if(u.sparkProfile.missing==='novelty')return"3 picks — you said you're craving novelty.";return'3 picks personalized from your shared profile.';}
 function inviteExpiryNote(u){var inv=u&&u.inviteCode&&APP_DATA.invites&&APP_DATA.invites[u.inviteCode];if(!inv||!inv.expiresAt)return'';var d=new Date(inv.expiresAt);if(isNaN(d))return'';return'<p style="font-size:11px;color:var(--inkm);margin-top:8px">Link works until '+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+'. If it stops working, tap “Get a new link”.</p>';}
@@ -3285,35 +3384,50 @@ async function newInvite(){
 function cpHL(){var i=document.getElementById('hl');i.select();document.execCommand('copy');showToast('Link copied!');}
 
 function renderDeckCard(d,u,couple){
-  var dt=DATES[d.key];
-  var matched=couple&&(couple.matchedDates||[]).find(function(m){return m.dateKey===d.key&&m.status==='matched';});
-  var completed=couple&&(couple.completedDates||[]).some(function(m){return m.dateKey===d.key;});
-  var active=activeDateOf(couple);
-  var saved=savedDateOf(couple,d.key);
-  var iSw=couple&&(couple.matchedDates||[]).find(function(m){return m.dateKey===d.key&&m.swipes&&m.swipes[u.id]==='right';});
-  var pSw=couple&&u.partnerId&&(couple.matchedDates||[]).find(function(m){return m.dateKey===d.key&&m.swipes&&m.swipes[u.partnerId]==='right';});
-  var acts,sb='';
+  var dt=DATES[d.key],k=d.key,pn=he(u.partnerName||'Your partner');
+  var entry=couple&&(couple.matchedDates||[]).find(function(m){return m.dateKey===k&&m.status!=='completed';}),sw=entry&&entry.swipes||{};
+  var matched=entry&&entry.status==='matched',completed=couple&&(couple.completedDates||[]).some(function(m){return m.dateKey===k;});
+  var active=activeDateOf(couple),live=active&&active.dateKey===k,saved=savedDateOf(couple,k);
+  var mine=sw[u.id],theirs=u.partnerId?sw[u.partnerId]:null,acts,sb='';
+  var view='<button class="dk-btn ps" onclick="openDate(\''+k+'\')">View</button>';
   if(completed){
     acts='<button class="dk-btn sw" disabled><i class="ti ti-check"></i> Finished</button><button class="dk-btn ps" onclick="goScreen(\'memory\')"><i class="ti ti-photo-heart"></i> Memory</button>';
-    sb='<div class="dk-st mtch"><i class="ti ti-confetti"></i> You already made this memory.</div><button class="dk-btn lk" style="margin-top:7px" onclick="restartDate(\''+d.key+'\')"><i class="ti ti-refresh"></i> Restart date</button>';
-  } else if(active&&active.dateKey===d.key){
-    acts='<button class="dk-btn sw" disabled><i class="ti ti-flame"></i> Live now</button><button class="dk-btn ps" onclick="goScreen(\'room\')"><i class="ti ti-player-play"></i> Continue</button>';
-    sb='<div class="dk-st mtch"><i class="ti ti-users"></i> Started together · live for both</div>';
-  } else if(matched){
-    if(isCoupleStarter(u,couple)){
-      acts='<button class="dk-btn sw" disabled><i class="ti ti-check"></i> Matched</button><button class="dk-btn ps" onclick="startRoom(\''+d.key+'\')"><i class="ti ti-flame"></i> Start together</button>';
-      sb='<div class="dk-st mtch"><i class="ti ti-confetti"></i> Both swiped right — ready to start together.</div>';
-    }else{
-      var starter=APP_DATA.users[coupleStarterId(couple)];
-      acts='<button class="dk-btn sw" disabled><i class="ti ti-lock"></i> Waiting to start</button><button class="dk-btn ps" onclick="openDate(\''+d.key+'\')">View</button>';
-      sb='<div class="dk-lock"><i class="ti ti-lock"></i> '+he(starter?starter.name:'Your partner')+' must start Date Night first.</div>';
-    }
-  } else if(iSw&&!pSw){
-    acts='<button class="dk-btn sw" disabled><i class="ti ti-heart"></i> You loved it</button><button class="dk-btn ps" onclick="openDate(\''+d.key+'\')">View</button>';sb='<div class="dk-st">Waiting for '+he(u.partnerName||'partner')+' to swipe</div>';
-  } else if(pSw&&!iSw){
-    acts='<button class="dk-btn ps" onclick="swipeDeck(\''+d.key+'\',\'left\')">Pass</button><button class="dk-btn lk" onclick="swipeDeck(\''+d.key+'\',\'right\')"><i class="ti ti-heart"></i> Love it</button>';sb='<div class="dk-st">'+he(u.partnerName||'Your partner')+' loved it — your turn!</div>';
-  } else {acts='<button class="dk-btn ps" onclick="swipeDeck(\''+d.key+'\',\'left\')">Pass</button><button class="dk-btn lk" onclick="swipeDeck(\''+d.key+'\',\'right\')"><i class="ti ti-heart"></i> Love it</button>';}
-  return'<div class="dk '+(matched||completed||active&&active.dateKey===d.key?'mtch':'')+'"><div class="dk-art '+dt.artClass+'"><i class="ti '+dt.icon+'"></i></div><h3>'+he(dt.title)+'</h3><p>'+he(dt.desc)+'</p>'+(dt.local?'<div class="ai-badge" style="margin:4px 0">📍 Local pick by Gemini</div>':'')+(d.aiReason?'<div class="dk-ai">✨ '+he(d.aiReason)+'</div>':'')+'<div class="dk-tags">'+dt.tags.map(function(t){return'<span class="dk-tag">'+he(t)+'</span>';}).join('')+'</div><div class="dk-acts">'+acts+'</div>'+sb+'</div>';
+    sb='<div class="dk-st mtch">You already made this memory.<button onclick="restartDate(\''+k+'\')">Do it again</button></div>';
+  }else if(live){
+    acts='<button class="dk-btn sw" disabled><i class="ti ti-flame"></i> Live now</button><button class="dk-btn lk" onclick="goScreen(\'room\')">Continue</button>';
+    sb='<div class="dk-st mtch">Started together, live for both of you.</div>';
+  }else if(matched){
+    var starter=APP_DATA.users[coupleStarterId(couple)];
+    acts='<button class="dk-btn sw" disabled>It’s a match</button>'+(isCoupleStarter(u,couple)?'<button class="dk-btn lk" onclick="startRoom(\''+k+'\')">Start now</button>':view);
+    sb='<div class="dk-st mtch">'+he(fmtWhen(whenOf(k)))+'<button onclick="openDate(\''+k+'\')">Change time</button>'+(isCoupleStarter(u,couple)?'':'<br>'+he(starter?starter.name:'Your partner')+' starts the date.')+'</div>';
+  }else if(mine==='left'){
+    acts='<button class="dk-btn ps" onclick="swipeDeck(\''+k+'\',null)">Passed. Undo</button>';
+  }else if(mine==='right'){
+    if(theirs==='left'){acts='<button class="dk-btn wait" disabled>'+pn+' passed on this one</button>';}
+    else acts='<button class="dk-btn wait" disabled><i class="ti ti-heart-filled"></i> Waiting for '+pn+'</button>'+view;
+  }else{
+    acts='<button class="dk-btn ps" onclick="swipeDeck(\''+k+'\',\'left\')">Pass</button><button class="dk-btn lk" onclick="swipeDeck(\''+k+'\',\'right\')"><i class="ti ti-heart"></i> Love it</button>';
+  }
+  var turn=!matched&&!completed&&!live&&!mine&&theirs==='right';
+  var who=saved&&saved.savedBy===u.partnerId?'<span class="dk-for p">Picked by '+pn+'</span>':saved&&saved.savedBy===u.id?'<span class="dk-for p">Your pick</span>':turn?'<span class="dk-for p">'+pn+' loved this</span>':dt.local?'<span class="dk-for">Local pick by Gemini</span>':'<span class="dk-for">For you both</span>';
+  return'<div class="dk '+(matched||completed||live?'mtch ':'')+(turn?'forme':'')+'" data-k="'+k+'"><button class="dk-top" onclick="openDate(\''+k+'\')">'+DSPics.svg(k,dt)+'<span>'+who+'<strong>'+he(dt.title)+'</strong></span></button><p>'+he(dt.desc)+'</p>'+(d.aiReason?'<div class="dk-ai">✨ '+he(d.aiReason)+'</div>':'')+'<div class="dk-tags">'+[dt.time,dt.cost,(dt.tags||[])[0]].filter(Boolean).map(function(t){return'<span class="dk-tag">'+he(t)+'</span>';}).join('')+'</div><div class="dk-acts">'+acts+'</div>'+sb+'</div>';
+}
+// This week's three picks, plus every date either of you saved. Saved ones are extra, they never take a place.
+function savedForDeck(c){
+  if(!c)return[];var day=864e5;
+  return(c.savedDates||[]).filter(function(x){
+    if(!DATES[x.dateKey]||(c.completedDates||[]).some(function(m){return m.dateKey===x.dateKey;}))return false;
+    var m=(c.matchedDates||[]).find(function(y){return y.dateKey===x.dateKey&&y.status!=='completed';}),sw=m&&m.swipes||{};
+    // Once someone passes, the card stays for a day so it can be undone, then leaves.
+    if(m&&m.status!=='matched'&&Object.keys(sw).some(function(i){return sw[i]==='left';})&&Date.now()-new Date(m.swipedAt||0)>day)return false;
+    return true;});
+}
+function homeDeck(u){
+  var c=coupleOf(u),week=aiDeckFor(u)||generateDeck(u,{weekly:true});
+  var extra=savedForDeck(c).filter(function(x){return!week.some(function(d){return d.key===x.dateKey;});}).map(function(x){return Object.assign({key:x.dateKey},DATES[x.dateKey]);});
+  var mustAnswer=function(d){var m=(c&&c.matchedDates||[]).find(function(y){return y.dateKey===d.key&&y.status!=='completed';}),s=m&&m.swipes||{};return m&&m.status!=='matched'&&s[u.partnerId]==='right'&&!s[u.id];};
+  var all=week.concat(extra.reverse());
+  return all.filter(mustAnswer).concat(all.filter(function(d){return!mustAnswer(d);}));
 }
 
 async function restartDate(key){
@@ -3340,14 +3454,15 @@ async function swipeDeck(key,dir){
       var entry=couple.matchedDates.find(function(m){return m.dateKey===key;});
       if(!entry){entry={id:uid('m'),dateKey:key,swipes:{},status:'pending',createdAt:new Date().toISOString()};couple.matchedDates.push(entry);}
       entry.swipes=entry.swipes||{};
-      entry.swipes[u.id]=dir;
+      if(dir)entry.swipes[u.id]=dir;else delete entry.swipes[u.id];
+      entry.swipedAt=new Date().toISOString();if(entry.status==='completed')entry.status='pending';
       if(dir==='right'&&entry.swipes[u.partnerId]==='right'){
         entry.status='matched';entry.matchedAt=entry.matchedAt||new Date().toISOString();
       }
     });
     var entry=latest.matchedDates.find(function(m){return m.dateKey===key;});
     if(dir==='right'&&entry&&entry.status==='matched')showToast('✨ Match! '+DATES[key].title+' — '+fmtWhen(whenOf(key))+'. Open it to change the time.');
-    else showToast(dir==='right'?'Swiped right — waiting for '+(u.partnerName||'partner')+'.':'Passed.');
+    else if(dir)showToast(dir==='right'?'Loved. Waiting for '+(u.partnerName||'your partner')+'.':'Passed.');
     renderHome();
   }catch(e){console.error('swipe sync failed',e);showToast('Could not save that choice. Please try again.');}
 }
@@ -3382,17 +3497,43 @@ function dateFitsCity(d,u){
   if(!cities.length)return true;
   return d.city.some(function(dc){return cities.some(function(c){return c===dc||c.indexOf(dc)>=0||dc.indexOf(c)>=0;});});
 }
+var DISC_Q='';
 function renderDiscover(){
   registerLocalDates(curUser());
-  var u=curUser(),c=coupleOf(u),filters=['all','cooking','crafty','movies','conversation','outdoor','free','festival'];
-  var all=Object.entries(DATES).filter(function(e){return dateFitsCity(e[1],u);}),filtered=DISC_FILTER==='all'?all:all.filter(function(e){return e[1].tags.some(function(t){return t.toLowerCase().indexOf(DISC_FILTER)>=0;});});
-  document.getElementById('asc-discover').innerHTML='<h1 class="pg-title">Discover dates</h1><div class="pg-sub">'+all.length+' workflowed dates · personalized from your couple profile.</div><div class="flt">'+filters.map(function(f){return'<div class="fc-chip '+(DISC_FILTER===f?'on':'')+'" onclick="setFilt(\''+f+'\')">'+f+'</div>';}).join('')+'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px">'+filtered.map(function(e){var k=e[0],d=e[1],sv=savedDateOf(c,k);return'<div class="dc" onclick="openDate(\''+k+'\')"><div class="da '+d.artClass+'"><i class="ti '+d.icon+'"></i></div><span class="dm">'+prettyMode(d.mode)+'</span><div class="dt">'+he(d.title)+'</div><div class="dd">'+he(d.desc)+'</div><div class="dmet"><span>'+d.time.toUpperCase()+'</span><span>'+d.cost.toUpperCase()+'</span></div><div class="dc-actions"><button class="dc-save '+(sv?'saved':'')+'" '+(sv?'disabled':'')+' onclick="event.stopPropagation();addDiscoverDate(\''+k+'\')"><i class="ti '+(sv?'ti-check':'ti-bookmark')+'"></i> '+(sv?'Added to Date Deck':'Add to Date Deck')+'</button></div></div>';}).join('')+'</div>';
+  var u=curUser(),c=coupleOf(u),el=document.getElementById('asc-discover'),filters=['all','cooking','crafty','movies','youtube','conversation','outdoor','free','festival'];
+  var all=Object.entries(DATES).filter(function(e){return dateFitsCity(e[1],u);}),q=DISC_Q.trim().toLowerCase();
+  var list=all.filter(function(e){var d=e[1];
+    if(DISC_FILTER==='youtube'?!d.watch:DISC_FILTER!=='all'&&!d.tags.some(function(t){return t.toLowerCase().indexOf(DISC_FILTER)>=0;}))return false;
+    return!q||(d.title+' '+d.desc+' '+d.tags.join(' ')).toLowerCase().indexOf(q)>=0;});
+  if(!document.getElementById('dr-list'))el.innerHTML='<h1 class="pg-title">Discover dates</h1><div class="pg-sub" id="dr-n"></div><label class="dr-find"><i class="ti ti-search" aria-hidden="true"></i><input type="search" aria-label="Search dates" placeholder="Search dates" oninput="DISC_Q=this.value;renderDiscover()"></label><div class="flt" id="dr-f"></div><div class="dr-list" id="dr-list"></div>';
+  document.getElementById('dr-n').textContent=all.length+' ideas for you and '+(u.partnerName||'your partner')+'.';
+  document.getElementById('dr-f').innerHTML=filters.map(function(f){return'<button class="fc-chip '+(DISC_FILTER===f?'on':'')+'" onclick="setFilt(\''+f+'\')">'+(f==='youtube'?'YouTube':f)+'</button>';}).join('');
+  document.getElementById('dr-list').innerHTML=list.map(function(e){var k=e[0],d=e[1],sv=dateInDeck(c,k);
+    return'<article class="dr" onclick="openDate(\''+k+'\')">'+DSPics.svg(k,d)+'<div><h3><button onclick="event.stopPropagation();openDate(\''+k+'\')">'+he(d.title)+'</button></h3><div class="dr-m">'+[d.time,d.cost,d.watch?'YouTube':d.tags[0]].map(he).join(' · ')+'</div></div><p class="dr-d">'+he(d.desc)+'</p><button class="dr-s '+(sv?'saved':'')+'" '+(sv?'disabled':'')+' aria-label="'+(sv?he(d.title)+' is in your deck':'Add '+he(d.title)+' to your deck')+'" onclick="event.stopPropagation();addDiscoverDate(\''+k+'\')"><i class="ti '+(sv?'ti-check':'ti-plus')+'" aria-hidden="true"></i><span>'+(sv?'In your deck':'Add to our deck')+'</span></button></article>';}).join('')||'<p class="dr-none">No dates match that. Try another word or press “All”.</p>';
 }
-async function addDiscoverDate(key){
-  var u=curUser();if(!u||!u.coupleId)return showToast('Connect with your partner first');if(!DATES[key])return;
-  try{await persistCoupleLatest(u.coupleId,async function(c){c.savedDates=c.savedDates||[];if(!c.savedDates.some(function(x){return x.dateKey===key;}))c.savedDates.push({dateKey:key,savedBy:u.id,savedAt:new Date().toISOString()});});showToast('Added to your Date Deck ❤️');renderDiscover();renderHome();}
-  catch(e){console.error('save discover date failed',e);showToast('Could not add this date right now.');}
+async function addDiscoverDate(key){await saveDateForBoth(key);}
+// One way to save a date from any screen. Saving counts as the saver's "Love it".
+async function saveDateForBoth(key){
+  var u=curUser();if(!u||!u.coupleId){showToast('Connect with your partner first');return false;}if(!DATES[key])return false;
+  try{
+    var latest=await persistCoupleLatest(u.coupleId,async function(c){
+      c.savedDates=(c.savedDates||[]).filter(function(x){return x.dateKey!==key;});
+      c.savedDates.push({dateKey:key,savedBy:u.id,savedAt:new Date().toISOString()});
+      c.matchedDates=c.matchedDates||[];
+      var m=c.matchedDates.find(function(x){return x.dateKey===key&&x.status!=='completed';});
+      if(!m){m={id:uid('m'),dateKey:key,swipes:{},status:'pending',createdAt:new Date().toISOString()};c.matchedDates.push(m);}
+      m.swipes=m.swipes||{};if(m.swipes[u.partnerId]==='left')delete m.swipes[u.partnerId];
+      m.swipes[u.id]='right';m.swipedAt=new Date().toISOString();
+      if(m.swipes[u.partnerId]==='right'&&m.status!=='matched'){m.status='matched';m.matchedAt=new Date().toISOString();}
+    });
+    var e=latest.matchedDates.find(function(x){return x.dateKey===key&&x.status!=='completed';});
+    showToast(e&&e.status==='matched'?'It’s a match! Pick a time on Home.':'Added to both your Home screens.');
+    renderHome();if(document.getElementById('asc-discover').classList.contains('active'))renderDiscover();
+    if(window.DSP&&DSP.send)DSP.send({t:'cl-refresh'});
+    return true;
+  }catch(e){console.error('save date failed',e);showToast('Could not add this date. Please try again.');return false;}
 }
+function dateInDeck(c,key){return!!c&&(savedForDeck(c).some(function(x){return x.dateKey===key;})||(c.completedDates||[]).some(function(x){return x.dateKey===key;}));}
 
 function setFilt(f){DISC_FILTER=f;renderDiscover();}
 
@@ -3553,7 +3694,7 @@ function renderRoom(){
   var u=curUser();var couple=coupleOf(u);var active=activeDateOf(couple);
   if(!active){
     var matched=couple&&(couple.matchedDates||[]).find(function(m){return m.status==='matched';});
-    if(!matched){document.getElementById('asc-room').innerHTML='<div class="room-empty"><i class="ti ti-flame"></i><h2>No date active.</h2><p>Match a date first. Once one partner starts it, the same session begins for both of you.</p><button class="btn btn-coral" onclick="goScreen(\'home\')">Back to Home</button></div>';return;}
+    if(!matched){document.getElementById('asc-room').innerHTML='<div class="room-empty"><img class="room-pet" src="/pets-sofa.webp" width="1100" height="790" alt=""><h2>No date active.</h2><p>Match a date first. Once one partner starts it, the same session begins for both of you.</p><button class="btn btn-coral" onclick="goScreen(\'home\')">Back to Home</button></div>';return;}
     if(isCoupleStarter(u,couple)){document.getElementById('asc-room').innerHTML='<div class="room-empty"><i class="ti ti-users"></i><h2>Ready when you are.</h2><p>'+he(DATES[matched.dateKey].title)+' is matched. Start it once and DuoSpark will start the same session for both of you.</p><button class="btn btn-coral" onclick="startRoom(\''+matched.dateKey+'\')">Start Date Night <i class="ti ti-flame"></i></button></div>';}else{var starter=APP_DATA.users[coupleStarterId(couple)];document.getElementById('asc-room').innerHTML='<div class="room-empty"><i class="ti ti-lock"></i><h2>Date Night is locked.</h2><p>'+he(starter?starter.name:'Your partner')+' needs to click Start Date Night first. Once they do, this room will open for both of you.</p><div class="dk-lock"><i class="ti ti-clock"></i> Waiting for the starter</div></div>';}return;
   }
   if(!ROOM.dateKey||ROOM.dateKey!==active.dateKey||ROOM.startRemoteAt!==active.startedAt){
